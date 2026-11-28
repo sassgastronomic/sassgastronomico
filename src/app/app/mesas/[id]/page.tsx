@@ -5,7 +5,9 @@ import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteSalon } from "@/lib/mesas/validacion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
+import { BloqueDeBorrado } from "../borrar";
 import { FormularioEditarMesa } from "./formulario";
+import { borrarMesa } from "./actions";
 
 export default async function PaginaEditarMesa({
   params,
@@ -61,30 +63,55 @@ export default async function PaginaEditarMesa({
     redirect("/app/mesas?zona_inactiva=1");
   }
 
-  // Si tiene una cuenta abierta ahora, no se va a poder desactivar (el
-  // bloqueo real está en la Server Action). Acá solo sirve para deshabilitar
-  // la opción en el <select> y explicar por qué de entrada.
-  const { data: cuentaAbierta } = await supabase
+  // Dos preguntas distintas sobre la misma tabla, y conviene no
+  // confundirlas:
+  //
+  //   * ¿tiene una cuenta **abierta** ahora? → no se puede *desactivar*
+  //   * ¿tuvo **alguna** cuenta, abierta o cerrada? → no se puede *borrar*
+  //
+  // Las dos son solo para la pantalla: los bloqueos reales están en la
+  // Server Action y en `borrar_mesa` respectivamente.
+  //
+  // Un solo viaje para las dos: se traen los estados y se cuentan en
+  // memoria, que son pocas filas por mesa.
+  const { data: cuentas } = await supabase
     .from("cuentas")
-    .select("id")
+    .select("estado")
     .eq("mesa_id", id)
-    .eq("comercio_id", contexto.comercio.id)
-    .eq("estado", "abierta")
-    .maybeSingle();
+    .eq("comercio_id", contexto.comercio.id);
+
+  const cuentasDeLaMesa = cuentas ?? [];
+  const tieneCuentaAbierta = cuentasDeLaMesa.some(
+    (cuenta) => cuenta.estado === "abierta",
+  );
+  const cantidadDeCuentas = cuentasDeLaMesa.length;
 
   return (
     <div className="space-y-6">
       <Link
         href="/app/mesas"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Mesas
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">{mesa.nombre}</h1>
+      <h1 className="text-lg font-extrabold">{mesa.nombre}</h1>
       <FormularioEditarMesa
         mesa={mesa}
         zonas={zonas ?? []}
-        tieneCuentaAbierta={cuentaAbierta !== null}
+        tieneCuentaAbierta={tieneCuentaAbierta}
+      />
+      <BloqueDeBorrado
+        titulo="Borrar la mesa"
+        diferencia="Desactivarla la saca del salón pero la conserva, con todo su historial. Borrarla la elimina para siempre, y solo se puede mientras no haya tenido ninguna cuenta."
+        etiquetaBoton="Borrar la mesa"
+        tituloConfirmacion={`¿Borrar "${mesa.nombre}"?`}
+        advertencia="La mesa desaparece del salón y de la lista. No afecta a ninguna otra mesa ni a la zona."
+        bloqueo={
+          cantidadDeCuentas > 0
+            ? `Esta mesa ya se usó: tiene ${cantidadDeCuentas} cuenta${cantidadDeCuentas === 1 ? "" : "s"} registrada${cantidadDeCuentas === 1 ? "" : "s"}. Desactivala en vez de borrarla.`
+            : null
+        }
+        onBorrar={borrarMesa.bind(null, mesa.id)}
       />
     </div>
   );

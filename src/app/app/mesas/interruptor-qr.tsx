@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from "react";
 
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Interruptor } from "@/components/interruptor";
+
 import { cambiarQrMesa } from "./actions";
 
 /**
@@ -61,71 +64,57 @@ export function InterruptorQrMesa({
   return (
     <section
       aria-labelledby="titulo-qr-mesa"
-      className="rounded-xl border border-neutral-200 bg-white p-4"
+      className="rounded-interna border-borde-suave borde-interna bg-papel p-4"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2
-            id="titulo-qr-mesa"
-            className="text-sm font-semibold text-neutral-900"
-          >
+          <h2 id="titulo-qr-mesa" className="text-sm font-medium text-tinta">
             Pedido por QR en la mesa
           </h2>
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="mt-1 text-sm text-tinta-suave">
             El cliente arma su pedido en el celular y le muestra un código al
             mozo, que elige la mesa y lo carga. Nada entra a la cocina hasta
             que el mozo lo escanea.
           </p>
         </div>
 
-        {/* Un switch de verdad (`role="switch"`), no un checkbox disfrazado:
-            así un lector de pantalla dice "activado/desactivado". */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={prendido}
-          aria-labelledby="titulo-qr-mesa"
-          onClick={alternar}
+        <Interruptor
+          densidad="interna"
+          prendido={prendido}
+          onAlternar={alternar}
+          etiquetaId="titulo-qr-mesa"
           disabled={pendiente}
-          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${
-            prendido ? "bg-neutral-900" : "bg-neutral-300"
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-              prendido ? "translate-x-6" : "translate-x-1"
-            }`}
-          />
-        </button>
+        />
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
+        <CajaDeEstado tono="error" densidad="interna" className="mt-3">
           {error}
-        </p>
+        </CajaDeEstado>
       )}
 
       {prendido && (
-        <div className="mt-4 border-t border-neutral-100 pt-4">
-          <p className="text-sm font-medium text-neutral-700">
+        <div className="mt-4 borde-t-interna border-borde-suave pt-4">
+          <p className="text-sm font-medium text-tinta">
             El QR de las mesas apunta acá
           </p>
-          <p className="mt-1 text-sm text-neutral-500">
+          <p className="mt-1 text-sm text-tinta-suave">
             Es el mismo para todas las mesas: generá un QR con este link e
             imprimilo.
           </p>
           <div className="mt-2 flex items-center gap-2">
-            <code className="min-w-0 flex-1 overflow-x-auto rounded-md bg-neutral-100 px-3 py-2 text-sm whitespace-nowrap text-neutral-800">
+            {/* `font-codigo`, el stack monoespaciado del sistema: es
+                exactamente el caso para el que existe — una cadena que se
+                lee carácter por carácter para comprobar que no se copió
+                mal. El otro lugar es la contraseña generada de
+                /app/usuarios/nuevo. */}
+            <code className="min-w-0 flex-1 overflow-x-auto rounded-interna bg-crema px-3 py-2 font-codigo text-sm whitespace-nowrap text-tinta">
               {linkMesa}
             </code>
             <button
               type="button"
               onClick={copiar}
-              className="shrink-0 rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="min-h-[var(--alto-interna)] shrink-0 rounded-interna border-borde-suave borde-interna bg-papel px-3 py-2 text-sm font-medium text-tinta transition hover:bg-crema"
             >
               {copiado ? "¡Copiado!" : "Copiar"}
             </button>

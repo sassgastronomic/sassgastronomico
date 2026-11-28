@@ -2,6 +2,12 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { GrupoOpciones, Opcion } from "@/components/opcion";
+import { Tarjeta } from "@/components/tarjeta";
+
 import {
   crearMesa,
   crearMesasEnLote,
@@ -15,16 +21,6 @@ type ZonaOpcion = { id: string; nombre: string };
 
 const ESTADO_INICIAL: EstadoNuevaMesa = {};
 const ESTADO_INICIAL_LOTE: EstadoNuevasMesasLote = {};
-
-const ESTILO_LABEL = "mb-1 block text-sm font-medium text-neutral-700";
-const ESTILO_INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-base outline-none focus:ring-1 sm:text-sm";
-
-function claseInput(conError: boolean): string {
-  return conError
-    ? `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`
-    : `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
 
 /**
  * Dos formularios independientes (uno por modo), cada uno con su propio
@@ -50,6 +46,24 @@ export function FormularioNuevaMesa({ zonas }: { zonas: ZonaOpcion[] }) {
   const [prefijo, setPrefijo] = useState(estadoLote.valores?.prefijo ?? "Mesa");
   const [desde, setDesde] = useState(estadoLote.valores?.desde ?? "1");
   const [hasta, setHasta] = useState(estadoLote.valores?.hasta ?? "");
+
+  // **Dos** contadores de intento, uno por formulario: cada uno tiene su
+  // propio `useActionState`, así que un envío del lote no tiene por qué
+  // remontar el select del otro modo (que además no está montado). Ver
+  // "Trampa conocida: el reset del formulario" en docs/ARQUITECTURA.md.
+  const [intentoLote, setIntentoLote] = useState(0);
+  const [estadoLotePrevio, setEstadoLotePrevio] = useState(estadoLote);
+  if (estadoLotePrevio !== estadoLote) {
+    setEstadoLotePrevio(estadoLote);
+    setIntentoLote((numero) => numero + 1);
+  }
+
+  const [intentoUna, setIntentoUna] = useState(0);
+  const [estadoPrevio, setEstadoPrevio] = useState(estado);
+  if (estadoPrevio !== estado) {
+    setEstadoPrevio(estado);
+    setIntentoUna((numero) => numero + 1);
+  }
 
   const refNombre = useRef<HTMLInputElement>(null);
   const refZona = useRef<HTMLSelectElement>(null);
@@ -96,120 +110,110 @@ export function FormularioNuevaMesa({ zonas }: { zonas: ZonaOpcion[] }) {
 
   return (
     <div className="max-w-xl space-y-4">
-      <div className="flex gap-4 text-sm text-neutral-700">
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            checked={modo === "varias"}
-            onChange={() => setModo("varias")}
-            className="h-4 w-4 border-neutral-300"
-          />
+      {/* Estos dos radios quedan **afuera** de los dos `<form>`: eligen qué
+          formulario se muestra, no viajan en ninguno. Por eso van
+          controlados con `checked` y no con `defaultChecked` — no hay reset
+          que los toque, y acá controlarlos es lo correcto. El `name` los
+          agrupa para que las flechas del teclado los recorran. */}
+      <GrupoOpciones
+        densidad="interna"
+        etiqueta="Qué querés crear"
+        className="flex flex-col gap-1"
+      >
+        <Opcion
+          tipo="radio"
+          densidad="interna"
+          name="modo_alta"
+          checked={modo === "varias"}
+          onChange={() => setModo("varias")}
+        >
           Varias mesas numeradas
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            checked={modo === "una"}
-            onChange={() => setModo("una")}
-            className="h-4 w-4 border-neutral-300"
-          />
+        </Opcion>
+        <Opcion
+          tipo="radio"
+          densidad="interna"
+          name="modo_alta"
+          checked={modo === "una"}
+          onChange={() => setModo("una")}
+        >
           Una mesa
-        </label>
-      </div>
+        </Opcion>
+      </GrupoOpciones>
 
       {modo === "varias" ? (
-        <form
-          action={accionLote}
-          className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
-        >
-          <div>
-            <label htmlFor="zona_id_lote" className={ESTILO_LABEL}>
-              Zona
-            </label>
-            <select
-              ref={refZonaLote}
-              id="zona_id_lote"
-              name="zona_id"
-              value={zonaId}
-              onChange={(evento) => setZonaId(evento.target.value)}
-              className={claseInput(estadoLote.campo === "zona")}
-            >
-              {zonas.map((zona) => (
-                <option key={zona.id} value={zona.id}>
-                  {zona.nombre}
-                </option>
-              ))}
-            </select>
-            {estadoLote.campo === "zona" && (
-              <p className="mt-1 text-xs text-red-600">{estadoLote.error}</p>
-            )}
-          </div>
+        <Tarjeta
+      as="form"
+      densidad="interna"
+      action={accionLote}
+      className="space-y-4"
+    >
+          <Campo
+            as="select"
+            densidad="interna"
+            key={`zona-lote-${intentoLote}`}
+            ref={refZonaLote}
+            id="zona_id_lote"
+            name="zona_id"
+            etiqueta="Zona"
+            defaultValue={zonaId}
+            onChange={(evento) => setZonaId(evento.target.value)}
+            error={estadoLote.campo === "zona" ? estadoLote.error : undefined}
+          >
+            {zonas.map((zona) => (
+              <option key={zona.id} value={zona.id}>
+                {zona.nombre}
+              </option>
+            ))}
+          </Campo>
 
-          <div>
-            <label htmlFor="prefijo" className={ESTILO_LABEL}>
-              Prefijo
-            </label>
-            <input
-              ref={refPrefijo}
-              id="prefijo"
-              name="prefijo"
-              required
-              value={prefijo}
-              onChange={(evento) => setPrefijo(evento.target.value)}
-              className={claseInput(estadoLote.campo === "prefijo")}
-            />
-            {estadoLote.campo === "prefijo" ? (
-              <p className="mt-1 text-xs text-red-600">{estadoLote.error}</p>
-            ) : (
-              <p className="mt-1 text-xs text-neutral-500">
-                Ej: &quot;Mesa&quot; genera Mesa 1, Mesa 2, Mesa 3…
-              </p>
-            )}
-          </div>
+          <Campo
+            densidad="interna"
+            ref={refPrefijo}
+            id="prefijo"
+            name="prefijo"
+            etiqueta="Prefijo"
+            required
+            value={prefijo}
+            onChange={(evento) => setPrefijo(evento.target.value)}
+            error={estadoLote.campo === "prefijo" ? estadoLote.error : undefined}
+            ayuda={
+              estadoLote.campo === "prefijo"
+                ? undefined
+                : 'Ej: "Mesa" genera Mesa 1, Mesa 2, Mesa 3…'
+            }
+          />
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="desde" className={ESTILO_LABEL}>
-                Desde el número
-              </label>
-              <input
-                ref={refDesde}
-                id="desde"
-                name="desde"
-                type="number"
-                min={1}
-                required
-                value={desde}
-                onChange={(evento) => setDesde(evento.target.value)}
-                className={claseInput(estadoLote.campo === "desde")}
-              />
-              {estadoLote.campo === "desde" && (
-                <p className="mt-1 text-xs text-red-600">{estadoLote.error}</p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="hasta" className={ESTILO_LABEL}>
-                Hasta el número
-              </label>
-              <input
-                ref={refHasta}
-                id="hasta"
-                name="hasta"
-                type="number"
-                min={1}
-                required
-                value={hasta}
-                onChange={(evento) => setHasta(evento.target.value)}
-                className={claseInput(estadoLote.campo === "hasta")}
-              />
-              {estadoLote.campo === "hasta" && (
-                <p className="mt-1 text-xs text-red-600">{estadoLote.error}</p>
-              )}
-            </div>
+            <Campo
+              densidad="interna"
+              ref={refDesde}
+              id="desde"
+              name="desde"
+              etiqueta="Desde el número"
+              type="number"
+              min={1}
+              required
+              value={desde}
+              onChange={(evento) => setDesde(evento.target.value)}
+              error={estadoLote.campo === "desde" ? estadoLote.error : undefined}
+            />
+            <Campo
+              densidad="interna"
+              ref={refHasta}
+              id="hasta"
+              name="hasta"
+              etiqueta="Hasta el número"
+              type="number"
+              min={1}
+              required
+              value={hasta}
+              onChange={(evento) => setHasta(evento.target.value)}
+              error={estadoLote.campo === "hasta" ? estadoLote.error : undefined}
+            />
           </div>
 
           {cantidad !== null && (
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-tinta-suave">
               Se {cantidad === 1 ? "va" : "van"} a crear {cantidad}{" "}
               {cantidad === 1 ? "mesa" : "mesas"}: {prefijo.trim() || "…"}{" "}
               {desde}
@@ -218,85 +222,63 @@ export function FormularioNuevaMesa({ zonas }: { zonas: ZonaOpcion[] }) {
           )}
 
           {estadoLote.error && !estadoLote.campo && (
-            <p
-              role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-            >
+            <CajaDeEstado tono="error" densidad="interna">
               {estadoLote.error}
-            </p>
+            </CajaDeEstado>
           )}
 
-          <button
-            type="submit"
-            disabled={pendienteLote}
-            className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendienteLote}>
             {pendienteLote ? "Creando…" : "Crear mesas"}
-          </button>
-        </form>
+          </Boton>
+        </Tarjeta>
       ) : (
-        <form
-          action={accion}
-          className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
-        >
-          <div>
-            <label htmlFor="zona_id" className={ESTILO_LABEL}>
-              Zona
-            </label>
-            <select
-              ref={refZona}
-              id="zona_id"
-              name="zona_id"
-              value={zonaId}
-              onChange={(evento) => setZonaId(evento.target.value)}
-              className={claseInput(estado.campo === "zona")}
-            >
-              {zonas.map((zona) => (
-                <option key={zona.id} value={zona.id}>
-                  {zona.nombre}
-                </option>
-              ))}
-            </select>
-            {estado.campo === "zona" && (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            )}
-          </div>
+        <Tarjeta
+      as="form"
+      densidad="interna"
+      action={accion}
+      className="space-y-4"
+    >
+          <Campo
+            as="select"
+            densidad="interna"
+            key={`zona-una-${intentoUna}`}
+            ref={refZona}
+            id="zona_id"
+            name="zona_id"
+            etiqueta="Zona"
+            defaultValue={zonaId}
+            onChange={(evento) => setZonaId(evento.target.value)}
+            error={estado.campo === "zona" ? estado.error : undefined}
+          >
+            {zonas.map((zona) => (
+              <option key={zona.id} value={zona.id}>
+                {zona.nombre}
+              </option>
+            ))}
+          </Campo>
 
-          <div>
-            <label htmlFor="nombre" className={ESTILO_LABEL}>
-              Nombre
-            </label>
-            <input
-              ref={refNombre}
-              id="nombre"
-              name="nombre"
-              required
-              value={nombre}
-              onChange={(evento) => setNombre(evento.target.value)}
-              className={claseInput(estado.campo === "nombre")}
-            />
-            {estado.campo === "nombre" && (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            )}
-          </div>
+          <Campo
+            densidad="interna"
+            ref={refNombre}
+            id="nombre"
+            name="nombre"
+            etiqueta="Nombre"
+            required
+            value={nombre}
+            onChange={(evento) => setNombre(evento.target.value)}
+            error={estado.campo === "nombre" ? estado.error : undefined}
+          />
 
           {estado.error && !estado.campo && (
-            <p
-              role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-            >
+            <CajaDeEstado tono="error" densidad="interna">
               {estado.error}
-            </p>
+            </CajaDeEstado>
           )}
 
-          <button
-            type="submit"
-            disabled={pendiente}
-            className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendiente}>
             {pendiente ? "Creando…" : "Crear mesa"}
-          </button>
-        </form>
+          </Boton>
+        </Tarjeta>
       )}
     </div>
   );

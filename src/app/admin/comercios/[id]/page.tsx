@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { formatearFecha } from "@/lib/fechas";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -46,52 +49,49 @@ export default async function PaginaEditarComercio({
     <div className="space-y-6">
       <Link
         href="/admin"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Comercios
       </Link>
 
       <div>
-        <h1 className="text-xl font-semibold text-neutral-900">
-          {comercio.nombre}
-        </h1>
-        <p className="text-sm text-neutral-500">
-          /{comercio.slug} (el slug no se puede editar)
+        <h1 className="text-lg font-extrabold">{comercio.nombre}</h1>
+        <p className="text-sm text-tinta-suave">
+          <span className="font-codigo">/{comercio.slug}</span> (el slug no se
+          puede editar)
         </p>
       </div>
 
-      <section className="max-w-xl rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold text-neutral-900">Dueño</h2>
+      <Tarjeta as="section" densidad="interna" className="max-w-xl">
+        <h2 className="mb-4 text-sm font-bold text-tinta">Dueño</h2>
 
         {errorDuenio ? (
-          <p className="text-sm text-red-700">
+          <CajaDeEstado tono="error" densidad="interna">
             No se pudo cargar el dueño. Probá de nuevo en un momento.
-          </p>
+          </CajaDeEstado>
         ) : duenio?.perfiles ? (
           <dl className="space-y-2 text-sm">
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-neutral-500">Nombre</dt>
-              <dd className="text-neutral-900">{duenio.perfiles.nombre}</dd>
+              <dt className="text-tinta-suave">Nombre</dt>
+              <dd className="text-tinta">{duenio.perfiles.nombre}</dd>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-neutral-500">Email</dt>
-              <dd className="text-neutral-900">
-                {duenio.perfiles.email ?? "—"}
-              </dd>
+              <dt className="text-tinta-suave">Email</dt>
+              <dd className="text-tinta">{duenio.perfiles.email ?? "—"}</dd>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-neutral-500">Miembro desde</dt>
-              <dd className="text-neutral-900">
+              <dt className="text-tinta-suave">Miembro desde</dt>
+              <dd className="text-tinta">
                 {formatearFecha(duenio.creado_en, comercio.zona_horaria)}
               </dd>
             </div>
           </dl>
         ) : (
-          <p className="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
+          <Pastilla tono="aviso" densidad="interna">
             Sin dueño asignado
-          </p>
+          </Pastilla>
         )}
-      </section>
+      </Tarjeta>
 
       <FormularioEditarComercio comercio={comercio} />
     </div>

@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 
+import { Campo } from "@/components/campo";
+
 import { iniciarSesion, type EstadoLogin } from "./actions";
 
 const ESTADO_INICIAL: EstadoLogin = {};
@@ -13,54 +15,44 @@ export default function PaginaLogin() {
   );
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-8 shadow-sm">
-        <h1 className="mb-1 text-xl font-semibold text-neutral-900">
-          Iniciar sesión
-        </h1>
-        <p className="mb-6 text-sm text-neutral-500">
+    <main className="flex min-h-screen items-center justify-center bg-crema px-4">
+      {/* Densidad interna: borde de 1px borde-suave, radio 2px, sin sombra.
+          El login es el camino que hacen todos, pero lo hacen sentados y una
+          vez por turno: es una pantalla interna, no operativa. */}
+      <div className="w-full max-w-sm rounded-interna border-borde-suave borde-interna bg-papel p-8">
+        <h1 className="mb-1 text-lg font-extrabold">Iniciar sesión</h1>
+        <p className="mb-6 text-sm text-tinta-suave">
           Ingresá con la cuenta que te creó el administrador.
         </p>
 
         <form action={accion} className="space-y-4">
-          <div>
-            <label
-              htmlFor="identificador"
-              className="mb-1 block text-sm font-medium text-neutral-700"
-            >
-              Email o usuario
-            </label>
-            <input
-              id="identificador"
-              name="identificador"
-              type="text"
-              autoComplete="username"
-              required
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base text-neutral-900 outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 sm:text-sm"
-            />
-          </div>
+          <Campo
+            densidad="interna"
+            id="identificador"
+            name="identificador"
+            etiqueta="Email o usuario"
+            type="text"
+            autoComplete="username"
+            required
+          />
 
-          <div>
-            <label
-              htmlFor="password"
-              className="mb-1 block text-sm font-medium text-neutral-700"
-            >
-              Contraseña
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-base text-neutral-900 outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 sm:text-sm"
-            />
-          </div>
+          <Campo
+            densidad="interna"
+            id="password"
+            name="password"
+            etiqueta="Contraseña"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
 
+          {/* El error del login no se ata a un campo a propósito: el mensaje
+              es genérico para no filtrar si el email existe (ver
+              ./actions.ts), así que no corresponde señalar uno de los dos. */}
           {estado.error && (
             <p
               role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+              className="rounded-interna border-error-texto borde-interna bg-error-suave px-3 py-2 text-sm text-error-texto"
             >
               {estado.error}
             </p>
@@ -69,7 +61,7 @@ export default function PaginaLogin() {
           <button
             type="submit"
             disabled={pendiente}
-            className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-[var(--alto-interna)] w-full rounded-interna bg-esmalte px-3 py-2 text-sm font-medium text-esmalte-texto transition hover:bg-esmalte-oscuro disabled:cursor-not-allowed disabled:bg-apagado disabled:text-crema"
           >
             {pendiente ? "Ingresando…" : "Ingresar"}
           </button>

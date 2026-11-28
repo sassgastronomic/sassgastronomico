@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Pastilla } from "@/components/pastilla";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteSalon } from "@/lib/mesas/validacion";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -83,13 +86,10 @@ export default async function PaginaZonas() {
   if (resultado.error !== null) {
     return (
       <div className="space-y-6">
-        <h1 className="text-xl font-semibold text-neutral-900">Zonas</h1>
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <h1 className="text-lg font-extrabold">Zonas</h1>
+        <CajaDeEstado tono="error" densidad="interna">
           {resultado.error}
-        </p>
+        </CajaDeEstado>
       </div>
     );
   }
@@ -102,91 +102,83 @@ export default async function PaginaZonas() {
         <div>
           <Link
             href="/app/mesas"
-            className="text-sm text-neutral-500 hover:text-neutral-700"
+            className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
           >
             ← Mesas
           </Link>
-          <h1 className="mt-1 text-xl font-semibold text-neutral-900">
-            Zonas
-          </h1>
+          <h1 className="mt-1 text-lg font-extrabold">Zonas</h1>
         </div>
-        <Link
-          href="/app/mesas/zonas/nuevo"
-          className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-        >
+        <Boton href="/app/mesas/zonas/nuevo" densidad="interna">
           Crear zona
-        </Link>
+        </Boton>
       </div>
 
       {zonas.length === 0 && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Todavía no hay zonas cargadas.
-          </p>
-          <Link
-            href="/app/mesas/zonas/nuevo"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Crear zona
-          </Link>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          accion={
+            <Boton href="/app/mesas/zonas/nuevo" densidad="interna">
+              Crear zona
+            </Boton>
+          }
+        >
+          Todavía no hay zonas cargadas.
+        </CajaDeEstado>
       )}
 
       {zonas.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-neutral-200 text-sm">
-            <thead className="bg-neutral-50">
+        <div className="overflow-x-auto rounded-interna border-borde-suave borde-interna bg-papel">
+          <table className="min-w-full divide-y divide-borde-suave text-sm">
+            <thead className="bg-crema">
               <tr>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Nombre
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Estado
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Mesas
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-borde-suave">
               {zonas.map((zona) => {
                 const hrefEditar = `/app/mesas/zonas/${zona.id}`;
                 return (
-                  <tr key={zona.id} className="hover:bg-neutral-50">
+                  <tr key={zona.id} className="transition-colors hover:bg-crema">
                     <td className="p-0">
                       <Link
                         href={hrefEditar}
-                        className="block px-4 py-3 font-medium text-neutral-900"
+                        className="block px-4 py-3 font-medium"
                       >
                         {zona.nombre}
                       </Link>
                     </td>
                     <td className="p-0">
                       <Link href={hrefEditar} className="block px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
-                            zona.activo
-                              ? "bg-green-50 text-green-700 ring-green-600/20"
-                              : "bg-neutral-100 text-neutral-600 ring-neutral-500/20"
-                          }`}
+                        <Pastilla
+                          tono={zona.activo ? "exito" : "neutro"}
+                          densidad="interna"
                         >
                           {zona.activo ? "Activa" : "Inactiva"}
-                        </span>
+                        </Pastilla>
                       </Link>
                     </td>
                     <td className="p-0">
                       <Link
                         href={hrefEditar}
-                        className="block px-4 py-3 text-neutral-700"
+                        className="block px-4 py-3 text-tinta-suave"
                       >
                         {zona.mesas}
                       </Link>

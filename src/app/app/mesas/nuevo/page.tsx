@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteSalon } from "@/lib/mesas/validacion";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -38,24 +40,25 @@ export default async function PaginaNuevaMesa() {
       <div className="space-y-6">
         <Link
           href="/app/mesas"
-          className="text-sm text-neutral-500 hover:text-neutral-700"
+          className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
         >
           ← Mesas
         </Link>
-        <h1 className="text-xl font-semibold text-neutral-900">
+        <h1 className="text-lg font-extrabold">
           Crear mesas
         </h1>
-        <div className="max-w-xl rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Necesitás al menos una zona activa para crear una mesa.
-          </p>
-          <Link
-            href="/app/mesas/zonas/nuevo"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Crear zona
-          </Link>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          className="max-w-xl"
+          accion={
+            <Boton href="/app/mesas/zonas/nuevo" densidad="interna">
+              Crear zona
+            </Boton>
+          }
+        >
+          Necesitás al menos una zona activa para crear una mesa.
+        </CajaDeEstado>
       </div>
     );
   }
@@ -64,11 +67,11 @@ export default async function PaginaNuevaMesa() {
     <div className="space-y-6">
       <Link
         href="/app/mesas"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Mesas
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">Crear mesas</h1>
+      <h1 className="text-lg font-extrabold">Crear mesas</h1>
       <FormularioNuevaMesa zonas={zonasActivas} />
     </div>
   );

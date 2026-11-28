@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { Tarjeta } from "@/components/tarjeta";
+
 import {
   crearComercio,
   type CampoNuevoComercio,
@@ -11,34 +16,11 @@ import {
 
 const ESTADO_INICIAL: EstadoNuevoComercio = {};
 
-const ESTILO_LABEL = "mb-1 block text-sm font-medium text-neutral-700";
-const ESTILO_INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-base outline-none focus:ring-1 sm:text-sm";
-const ESTILO_BOTON_LINK =
-  "text-xs font-medium text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline focus:underline";
-
-// Nunca mezclar variantes (`border-neutral-300` con `border-red-400`,
-// `text-neutral-900` con `text-neutral-500`, etc.) en el mismo string: con
-// Tailwind, cuál gana depende del orden en que se generó el CSS, no del
-// orden en el className. Por eso cada estado tiene su propio string
-// completo en vez de ir agregando clases condicionales encima.
-function claseInput(conError: boolean): string {
-  return conError
-    ? `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`
-    : `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
-
-function claseSlug(conError: boolean, deshabilitado: boolean): string {
-  if (conError) {
-    return `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`;
-  }
-  if (deshabilitado) {
-    // Fondo gris + texto más tenue, pero con contraste suficiente para
-    // seguir siendo legible (no es un placeholder, es el slug real).
-    return `${ESTILO_INPUT_BASE} cursor-not-allowed border-neutral-300 bg-neutral-100 text-neutral-500`;
-  }
-  return `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
+// El título de cada sección del formulario. Es una `<legend>` de un
+// `<fieldset>` que agrupa campos, no opciones, así que no es `GrupoOpciones`:
+// ese componente existe para radios y checkboxes y usarlo acá sería mentir
+// sobre lo que agrupa. Son tres clases de token, no una cadena compuesta.
+const LEYENDA = "text-sm font-bold text-tinta";
 
 function generarSlug(nombre: string): string {
   return nombre
@@ -78,6 +60,16 @@ export default function PaginaNuevoComercio() {
   const [duenioEmail, setDuenioEmail] = useState(
     estado.valores?.duenioEmail ?? "",
   );
+
+  // Remonte del `<select>` de plan en cada envío — ver "Trampa conocida: el
+  // reset del formulario" en docs/ARQUITECTURA.md. Los campos de texto no lo
+  // necesitan: de esos React sí mantiene al día el atributo por defecto.
+  const [intento, setIntento] = useState(0);
+  const [estadoPrevio, setEstadoPrevio] = useState(estado);
+  if (estadoPrevio !== estado) {
+    setEstadoPrevio(estado);
+    setIntento((numero) => numero + 1);
+  }
 
   const refNombre = useRef<HTMLInputElement>(null);
   const refSlug = useRef<HTMLInputElement>(null);
@@ -159,223 +151,184 @@ export default function PaginaNuevoComercio() {
     <div className="space-y-6">
       <Link
         href="/admin"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Comercios
       </Link>
 
-      <h1 className="text-xl font-semibold text-neutral-900">Crear comercio</h1>
+      <h1 className="text-lg font-extrabold">Crear comercio</h1>
 
-      <form
-        action={accion}
-        className="max-w-xl space-y-6 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
-      >
+      <Tarjeta
+      as="form"
+      densidad="interna"
+      action={accion}
+      className="max-w-xl space-y-6"
+    >
         <fieldset className="space-y-4">
-          <legend className="text-sm font-semibold text-neutral-900">
-            Comercio
-          </legend>
+          <legend className={LEYENDA}>Comercio</legend>
+
+          <Campo
+            densidad="interna"
+            ref={refNombre}
+            id="nombre"
+            name="nombre"
+            etiqueta="Nombre"
+            required
+            value={nombre}
+            onChange={(evento) => alCambiarNombre(evento.target.value)}
+            error={estado.campo === "nombre" ? estado.error : undefined}
+          />
 
           <div>
-            <label htmlFor="nombre" className={ESTILO_LABEL}>
-              Nombre
-            </label>
-            <input
-              ref={refNombre}
-              id="nombre"
-              name="nombre"
-              required
-              value={nombre}
-              onChange={(evento) => alCambiarNombre(evento.target.value)}
-              className={claseInput(estado.campo === "nombre")}
-            />
-            {estado.campo === "nombre" && (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            )}
-          </div>
-
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label
-                htmlFor="slug"
-                className="block text-sm font-medium text-neutral-700"
-              >
-                Slug ({`/${slug || "..."}`})
-              </label>
-              {!slugEditable ? (
-                <button
-                  type="button"
-                  onClick={habilitarSlug}
-                  className={ESTILO_BOTON_LINK}
-                >
-                  Editar slug
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={volverAGenerarSlug}
-                  className={ESTILO_BOTON_LINK}
-                >
-                  Volver a generar
-                </button>
-              )}
-            </div>
-
             {/* El input visible puede estar disabled, y un input disabled
                 no viaja en el FormData nativo. El valor real siempre se
                 manda por este campo oculto, ligado al mismo estado. */}
             <input type="hidden" name="slug" value={slug} />
-            <input
+            <Campo
+              densidad="interna"
               ref={refSlug}
               id="slug"
+              etiqueta={`Slug (/${slug || "..."})`}
               required
               pattern="[a-z0-9-]+"
               disabled={!slugEditable}
               value={slug}
               onChange={(evento) => alCambiarSlug(evento.target.value)}
-              className={claseSlug(estado.campo === "slug", !slugEditable)}
+              error={estado.campo === "slug" ? estado.error : undefined}
+              ayuda={
+                estado.campo === "slug"
+                  ? undefined
+                  : "Solo minúsculas, números y guiones. Se genera solo a partir del nombre; “Editar slug” lo desbloquea para corregirlo a mano."
+              }
+              accionEtiqueta={
+                !slugEditable ? (
+                  <Boton
+                    densidad="interna"
+                    variante="texto"
+                    type="button"
+                    onClick={habilitarSlug}
+                  >
+                    Editar slug
+                  </Boton>
+                ) : (
+                  <Boton
+                    densidad="interna"
+                    variante="texto"
+                    type="button"
+                    onClick={volverAGenerarSlug}
+                  >
+                    Volver a generar
+                  </Boton>
+                )
+              }
             />
-            {estado.campo === "slug" ? (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            ) : (
-              <p className="mt-1 text-xs text-neutral-500">
-                Solo minúsculas, números y guiones. Se genera solo a partir
-                del nombre; “Editar slug” lo desbloquea para corregirlo a
-                mano.
-              </p>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="plan" className={ESTILO_LABEL}>
-                Plan
-              </label>
-              <select
-                ref={refPlan}
-                id="plan"
-                name="plan"
-                value={plan}
-                onChange={(evento) => setPlan(evento.target.value)}
-                className={claseInput(estado.campo === "plan")}
-              >
-                <option value="take_away">Take away</option>
-                <option value="salon">Salón</option>
-                <option value="completo">Completo</option>
-              </select>
-              {estado.campo === "plan" && (
-                <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-              )}
-            </div>
+            <Campo
+              as="select"
+              densidad="interna"
+              key={`plan-${intento}`}
+              ref={refPlan}
+              id="plan"
+              name="plan"
+              etiqueta="Plan"
+              defaultValue={estado.valores?.plan ?? plan}
+              onChange={(evento) => setPlan(evento.target.value)}
+              error={estado.campo === "plan" ? estado.error : undefined}
+            >
+              <option value="take_away">Take away</option>
+              <option value="salon">Salón</option>
+              <option value="completo">Completo</option>
+            </Campo>
 
-            <div>
-              <label htmlFor="limite_usuarios" className={ESTILO_LABEL}>
-                Límite de usuarios
-              </label>
-              <input
-                ref={refLimite}
-                id="limite_usuarios"
-                name="limite_usuarios"
-                type="number"
-                min={1}
-                required
-                value={limiteUsuarios}
-                onChange={(evento) => setLimiteUsuarios(evento.target.value)}
-                className={claseInput(estado.campo === "limite_usuarios")}
-              />
-              {estado.campo === "limite_usuarios" && (
-                <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-              )}
-            </div>
+            <Campo
+              densidad="interna"
+              ref={refLimite}
+              id="limite_usuarios"
+              name="limite_usuarios"
+              etiqueta="Límite de usuarios"
+              type="number"
+              min={1}
+              required
+              value={limiteUsuarios}
+              onChange={(evento) => setLimiteUsuarios(evento.target.value)}
+              error={
+                estado.campo === "limite_usuarios" ? estado.error : undefined
+              }
+            />
           </div>
         </fieldset>
 
-        <fieldset className="space-y-4 border-t border-neutral-200 pt-4">
-          <legend className="text-sm font-semibold text-neutral-900">
-            Dueño
-          </legend>
+        <fieldset className="space-y-4 borde-t-interna border-borde-suave pt-4">
+          <legend className={LEYENDA}>Dueño</legend>
 
-          <div>
-            <label htmlFor="duenio_nombre" className={ESTILO_LABEL}>
-              Nombre
-            </label>
-            <input
-              ref={refDuenioNombre}
-              id="duenio_nombre"
-              name="duenio_nombre"
-              required
-              value={duenioNombre}
-              onChange={(evento) => setDuenioNombre(evento.target.value)}
-              className={claseInput(estado.campo === "duenio_nombre")}
-            />
-            {estado.campo === "duenio_nombre" && (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            )}
-          </div>
+          <Campo
+            densidad="interna"
+            ref={refDuenioNombre}
+            id="duenio_nombre"
+            name="duenio_nombre"
+            etiqueta="Nombre"
+            required
+            value={duenioNombre}
+            onChange={(evento) => setDuenioNombre(evento.target.value)}
+            error={estado.campo === "duenio_nombre" ? estado.error : undefined}
+          />
 
-          <div>
-            <label htmlFor="duenio_email" className={ESTILO_LABEL}>
-              Email
-            </label>
-            <input
-              ref={refDuenioEmail}
-              id="duenio_email"
-              name="duenio_email"
-              type="email"
-              required
-              value={duenioEmail}
-              onChange={(evento) => setDuenioEmail(evento.target.value)}
-              className={claseInput(estado.campo === "duenio_email")}
-            />
-            {estado.campo === "duenio_email" && (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            )}
-          </div>
+          <Campo
+            densidad="interna"
+            ref={refDuenioEmail}
+            id="duenio_email"
+            name="duenio_email"
+            etiqueta="Email"
+            type="email"
+            required
+            value={duenioEmail}
+            onChange={(evento) => setDuenioEmail(evento.target.value)}
+            error={estado.campo === "duenio_email" ? estado.error : undefined}
+          />
 
-          <div>
-            <label htmlFor="duenio_password" className={ESTILO_LABEL}>
-              Contraseña
-            </label>
-            <input
-              ref={refDuenioPassword}
-              id="duenio_password"
-              name="duenio_password"
-              type="password"
-              required
-              minLength={8}
-              className={claseInput(estado.campo === "duenio_password")}
-            />
-            <p className="mt-1 text-xs text-neutral-500">
-              Al menos 8 caracteres. El email queda confirmado automáticamente.
-            </p>
-            {estado.campo === "duenio_password" && (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            )}
-            {estado.error && (
-              <p className="mt-1 text-xs text-amber-600">
-                Por seguridad no se guardó lo que habías escrito acá: volvé a
-                cargarla.
-              </p>
-            )}
-          </div>
+          {/* El único campo sin controlar del formulario, a propósito: una
+              contraseña no vuelve del servidor, así que el aviso de abajo
+              avisa que hay que cargarla de nuevo. Va como segunda línea de
+              la ayuda, que es `ReactNode` justamente para esto. */}
+          <Campo
+            densidad="interna"
+            ref={refDuenioPassword}
+            id="duenio_password"
+            name="duenio_password"
+            etiqueta="Contraseña"
+            type="password"
+            required
+            minLength={8}
+            error={
+              estado.campo === "duenio_password" ? estado.error : undefined
+            }
+            ayuda={
+              <>
+                Al menos 8 caracteres. El email queda confirmado
+                automáticamente.
+                {estado.error && (
+                  <span className="block text-aviso-texto">
+                    Por seguridad no se guardó lo que habías escrito acá:
+                    volvé a cargarla.
+                  </span>
+                )}
+              </>
+            }
+          />
         </fieldset>
 
         {estado.error && !estado.campo && (
-          <p
-            role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
+          <CajaDeEstado tono="error" densidad="interna">
             {estado.error}
-          </p>
+          </CajaDeEstado>
         )}
 
-        <button
-          type="submit"
-          disabled={pendiente}
-          className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendiente}>
           {pendiente ? "Creando…" : "Crear comercio"}
-        </button>
-      </form>
+        </Boton>
+      </Tarjeta>
     </div>
   );
 }

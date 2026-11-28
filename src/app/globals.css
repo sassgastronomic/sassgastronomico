@@ -1,30 +1,391 @@
 @import "tailwindcss";
 
-/* La app es solo clara: todas las pantallas fijan sus propios colores
-   claros. El modo oscuro de la plantilla de create-next-app pintaba el
-   fondo de negro y el texto sin color propio de casi blanco en celulares
-   en modo oscuro (letras invisibles sobre fondos claros). */
+/* ---------------------------------------------------------------------
+   Sistema de diseño — micomanda
+
+   La fuente de verdad de todo lo visual es docs/DISENO.md. Si una pantalla
+   contradice algo de acá, la pantalla está mal.
+
+   Este archivo es el paso 1 de 8 del orden de implementación (sección 9 del
+   doc): acá los tokens se **definen** y nada más. Ninguna pantalla los
+   consume todavía, así que ningún color cambia en este paso. Lo único que
+   cambia de verdad es la tipografía, porque se saca la regla que la pisaba.
+   --------------------------------------------------------------------- */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* La app es solo clara mientras el modo oscuro no esté implementado. Los
+     tokens oscuros ya están definidos más abajo, pero sin esto los
+     controles nativos (selects, date pickers) se pintarían oscuros en un
+     celular en modo oscuro mientras las pantallas siguen claras. Se cambia
+     cuando el modo oscuro se aplique de verdad. */
   color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ---------------------------------------------------------------------
+   Tokens (sección 3 del doc)
+
+   Ningún color, tamaño de texto, radio o sombra se escribe a mano en una
+   clase de Tailwind. Si hace falta un valor que no está acá, se agrega acá
+   primero.
+   --------------------------------------------------------------------- */
+
+/* `static` y no `@theme` pelado: Tailwind 4 recorta del CSS final los tokens
+   que todavía ninguna utilidad usa, y en este paso **nada** los usa todavía.
+   Con `static` se emiten los 43, que es justo lo que este paso tiene que
+   dejar: el vocabulario completo disponible para los pasos 2 a 8. */
+@theme static {
+  /* --- Marca ---------------------------------------------------------
+     Jerarquía: esmalte principal, tomate secundario, mostaza de detalle.
+     Reemplazan a las escalas `neutral-*` de Tailwind para texto y fondos:
+     `tinta` y `crema` son las que le sacan el olor a plantilla a la app
+     interna. Mueren indigo, purple, violet, sky, emerald y las dos
+     familias paralelas de verde. */
+  --color-esmalte: #11453a;
+  --color-esmalte-oscuro: #0c332b;
+  --color-tomate: #be3a26;
+  --color-mostaza: #e8b22b;
+  --color-tinta: #17120e;
+  --color-crema: #f2eadb;
+  --color-papel: #fffcf4;
+  --color-borde-suave: #e2d7c2;
+  --color-tinta-suave: #5e5345;
+  --color-apagado: #6e6354;
+
+  /* Texto que va encima de `esmalte` (el botón primario). Existe porque en
+     oscuro el primario pasa a ser mostaza y su texto tiene que volverse
+     tinta: sin un token propio, eso no se puede expresar. */
+  --color-esmalte-texto: #f2eadb;
+
+  /* --- Semánticos: cuatro, y nada más -------------------------------
+     Tres roles por significado: `solido` (fondo de color con texto claro),
+     `suave` (fondo pálido con texto oscuro) y el borde. El borde no lleva
+     valor propio a propósito: es `tinta` en cliente y operativa, y el
+     texto del suave en interna.
+
+     `atencion` (azul) es el que ya se usaba para "listo para llevar", y
+     esa decisión estaba bien tomada: el verde ya significa "mesa libre".
+
+     El color nunca comunica solo: toda pastilla de estado lleva palabra, y
+     en cliente y operativa también icono. */
+  --color-error-solido: #be3a26;
+  --color-error-texto-solido: #fffcf4;
+  --color-error-suave: #f7ded8;
+  --color-error-texto: #8e2516;
+
+  --color-aviso-solido: #e8b22b;
+  --color-aviso-texto-solido: #17120e;
+  --color-aviso-suave: #f6e0b0;
+  --color-aviso-texto: #6b4a08;
+
+  --color-exito-solido: #2e6b22;
+  --color-exito-texto-solido: #f2eadb;
+  --color-exito-suave: #dcefd2;
+  --color-exito-texto: #27591c;
+
+  --color-atencion-solido: #1f5f8b;
+  --color-atencion-texto-solido: #f2eadb;
+  --color-atencion-suave: #dbe9f3;
+  --color-atencion-texto: #174a6e;
+
+  /* El fondo de las hojas a pantalla completa (sección 4.4). Es la **única
+     transparencia que el sistema admite**: todo lo demás es color plano.
+     Derivado de `tinta` con `color-mix`, no un hex con alfa, para que siga
+     al token en modo oscuro. */
+  --color-velo: color-mix(in srgb, var(--color-tinta) 60%, transparent);
+
+  /* --- Escala de texto: siete pasos ---------------------------------
+     Reemplaza los nueve tamaños sueltos de Tailwind más el `text-[10px]`
+     escrito a mano. `micro` es nuevo; `xs`…`xl` redefinen los de Tailwind,
+     así que `text-sm`/`text-base`/`text-lg`/`text-xl` ya resuelven a estos
+     valores en todo el proyecto.
+
+     `2xl` y para arriba quedan en el default de Tailwind hasta que las
+     pantallas que los usan pasen a `display-*`. */
+  --text-micro: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 21px;
+  /* El hueco entre `xl` (21) y `display-sm` (26): va en Archivo y es para
+     los títulos que no pueden ser Anton porque pasan de cuatro palabras.
+     La interna no lo usa — ahí los títulos cortan en `lg`. */
+  --text-2xl: 25px;
+
+  /* El único tamaño que no es decorativo: todo <input>, <select> y
+     <textarea> va con `text-campo`, nunca con `text-base`. Safari en iOS
+     agranda la página al enfocar un campo con menos de 16px y no vuelve
+     solo, y `text-base` quedó en 15px, así que los dos no pueden convivir
+     (regla 4 de la sección 8 del doc). */
+  --text-campo: 16px;
+
+  /* Anton, siempre en mayúsculas y nunca en un párrafo. */
+  --text-display-sm: 26px;
+  --text-display-md: 34px;
+  --text-display-lg: 40px;
+
+  /* --- Forma --------------------------------------------------------
+     Canto recto: una chapa redondeada no es una chapa. El único redondeo
+     del sistema es el `stroke-linecap` de los iconos. */
+  --radius-chapa: 0;
+  --radius-interna: 2px;
+
+  --borde-cliente: 3px;
+  --borde-operativa: 2px;
+  --borde-interna: 1px;
+
+  /* Altos mínimos clickeables. La regla 5 de la sección 8 pide 44px como
+     piso en cliente y operativa; estos son los de la tabla de densidades,
+     que ya lo cumplen. El primario de la operativa es el más alto porque es
+     el que se toca con el pulgar sin mirar. */
+  --alto-cliente: 46px;
+  --alto-operativa: 52px;
+  --alto-primario: 58px;
+  --alto-interna: 36px;
+
+  /* Una sola sombra en todo el producto, y es dura: desplazada y sin
+     difuminar. Es el relieve del esmalte sobre la pared, no una sombra de
+     material design. Reemplaza a las ocho variantes de shadow-sm/lg.
+     Toma el color de `tinta`, así que en oscuro se invierte sola. */
+  --shadow-chapa: 4px 4px 0 var(--color-tinta);
+  --shadow-chapa-sm: 3px 3px 0 var(--color-tinta);
+
+  /* La capa de la Hoja, decidida una sola vez (sección 4.4 del doc). Antes
+     había `z-50` en seis lugares y `z-60` en dos, sin regla escrita.
+     Se consume como clase `z-hoja`, con su `@utility` más abajo: `z-*` no
+     es un namespace de tema en Tailwind, las clases `z-50` salen del número
+     pelado. */
+  --z-hoja: 50;
+
+  /* --- Monoespaciada -------------------------------------------------
+     La del sistema, sin cargar una tercera familia de Google por cuatro
+     lugares: la contraseña generada de /app/usuarios y el código de
+     seguimiento del cliente. El `font-mono` escrito a mano que hay hoy en
+     esas pantallas pasa a `font-codigo` cuando se las toque. */
+  --font-codigo: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* ---------------------------------------------------------------------
+   Tipografía
+
+   `inline` a propósito: estos tokens apuntan a variables que define
+   next/font fuera del tema (ver src/app/layout.tsx), y con `inline`
+   Tailwind resuelve la indirección en el lugar de uso.
+
+   Los nombres `--fuente-anton` / `--fuente-archivo` son plomería de
+   next/font; los tokens del sistema son `--font-display` y `--font-texto`,
+   que son los que generan las clases `font-display` y `font-texto`.
+   --------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------
+   Los anchos de borde, como clase
+
+   `--borde-*` no cae en ningún namespace de Tailwind, así que sin esto la
+   única forma de consumirlos era `[border-width:var(--borde-cliente)]` en
+   cada superficie. Con estas tres reglas se escriben `borde-cliente`,
+   `borde-operativa` y `borde-interna`, y el valor sigue viviendo en un solo
+   lugar.
+   --------------------------------------------------------------------- */
+
+@utility borde-cliente {
+  border-width: var(--borde-cliente);
+}
+
+@utility borde-operativa {
+  border-width: var(--borde-operativa);
+}
+
+@utility borde-interna {
+  border-width: var(--borde-interna);
+}
+
+/* ---------------------------------------------------------------------
+   Los mismos anchos, de un solo lado
+
+   Las líneas divisorias de adentro de una tarjeta (el separador de los
+   adicionales de un producto, el encabezado del panel de admin) hoy usan
+   `border-t` y `border-b` de Tailwind, que son 1px fijo. En interna coincide
+   con `--borde-interna` **de casualidad**, así que el día que ese token
+   cambie, seis separadores se quedan en 1px sin que nada avise.
+
+   Son funcionales (`--value(--borde-*)`), así que las tres cubren las tres
+   densidades: `borde-t-interna`, `borde-b-cliente`, `borde-y-operativa`. Un
+   nombre que no corresponde a un token —`borde-t-nada`— no genera nada, que
+   es lo que se quiere.
+
+   No pisan `border-style`: el preflight de Tailwind deja `border: 0 solid`,
+   así que alcanza con el ancho.
+   --------------------------------------------------------------------- */
+
+@utility borde-t-* {
+  border-top-width: --value(--borde-*);
+}
+
+@utility borde-b-* {
+  border-bottom-width: --value(--borde-*);
+}
+
+@utility borde-y-* {
+  border-block-width: --value(--borde-*);
+}
+
+/* ---------------------------------------------------------------------
+   La capa de la Hoja, como clase
+   --------------------------------------------------------------------- */
+
+@utility z-hoja {
+  z-index: var(--z-hoja);
+}
+
+/* ---------------------------------------------------------------------
+   La franja de carga (sección 6 del doc)
+
+   Una barra de 3px en mostaza que recorre el borde inferior del botón
+   mientras hay una acción en curso. Va y vuelve (`alternate`), no da la
+   vuelta. CSS puro: sin JS, sin librería, sin imagen.
+
+   El elemento que la lleva mide un tercio del ancho y va absoluto, así que
+   **no ocupa lugar en el layout**: por eso el botón no cambia de alto al
+   pasar a cargando. El recorrido es de `-100%` a `200%` sobre su propio
+   ancho, o sea que entra por la izquierda y sale por la derecha; lo que
+   sobra lo recorta el `overflow-hidden` del botón.
+
+   Con `prefers-reduced-motion` la franja se queda quieta y pasa a ocupar el
+   ancho completo: una barra fija igual dice "esto está en curso", y una
+   barra de un tercio parada en la izquierda parecería un progreso trabado.
+   --------------------------------------------------------------------- */
+
+@keyframes franja-de-carga {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+
+@utility franja-de-carga {
+  animation: franja-de-carga 1.1s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    width: 100%;
+  }
+}
+
+@theme inline {
+  --font-display: var(--fuente-anton);
+  --font-texto: var(--fuente-archivo);
+
+  /* Puente temporal: seis pantallas públicas llevan `font-sans` escrito a
+     mano (venía de Geist). Apuntarlo a Archivo hace que tomen la fuente
+     nueva sin tocarlas, que es lo que corresponde en este paso. Se borra
+     cuando esas pantallas pasen a `font-texto`.
+
+     `--font-mono` no se reemplaza: el doc no define una fuente mono, así
+     que las cuatro pantallas que usan `font-mono` (la contraseña generada y
+     el código de seguimiento) caen al stack monoespaciado del sistema. */
+  --font-sans: var(--fuente-archivo);
+}
+
+/* ---------------------------------------------------------------------
+   Modo oscuro (sección 3 del doc)
+
+   Se diseña ahora y se implementa después: acá **solo** se redefinen los
+   tokens. Nada los consume, así que esto no cambia ni un pixel todavía.
+
+   En oscuro el esmalte deja de ser acento y pasa a ser suelo, y el primario
+   pasa a mostaza con texto tinta.
+
+   **No hay `@media (prefers-color-scheme: dark)` a propósito.** Solo 6 de
+   los 46 tokens tienen valor oscuro, así que con el media query puesto
+   cualquiera con el sistema en modo oscuro veía el fondo y el texto
+   invertidos pero los semánticos, el tomate y la mostaza en sus valores
+   claros: un estado roto que se disparaba solo, sin que nadie lo pidiera.
+   Comprobado — en una máquina con el sistema en oscuro, `--color-esmalte`
+   devolvía #e8b22b en vez de #11453a.
+
+   El media query vuelve recién cuando estén definidos los 40 tokens que
+   faltan (la lista está en docs/DISENO.md, sección 3). Hasta entonces el
+   modo oscuro existe solo si alguien lo pide a mano, y la primera
+   superficie que lo va a llevar es la pantalla de sector: una tablet de
+   cocina a brillo máximo a las dos de la mañana es un caso real, y es la
+   pantalla con menos color propio, así que la de menos riesgo.
+   --------------------------------------------------------------------- */
+
+[data-tema="oscuro"] {
+  --color-crema: #0c1f1a;
+  --color-papel: #143830;
+  --color-tinta: #ede5d6;
+  --color-tinta-suave: #a9bdb3;
+  --color-esmalte: #e8b22b;
+  /* Literal y no `var(--color-tinta)`: acá tinta ya es casi blanca, y lo
+     que el doc pide es tinta oscura sobre el mostaza. */
+  --color-esmalte-texto: #17120e;
+}
+
+/* ---------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------- */
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* El suelo de todo el producto. Una sola línea, y es la que más cambia la
+     sensación: donde antes había blanco de navegador ahora hay crema.
+     Las pantallas que fijan su propio fondo (`bg-white`, `bg-neutral-50`)
+     lo siguen tapando hasta que les toque su paso. */
+  background: var(--color-crema);
+  color: var(--color-tinta);
+
+  /* Acá estaba `font-family: Arial, Helvetica, sans-serif`, que pisaba la
+     fuente cargada en layout.tsx: por eso el cliente veía una fuente y toda
+     la app interna y operativa veían Arial. La fuente ahora la pone la
+     clase `font-texto` en el <body>. */
 
   /* Nombres de productos, nombres de clientes, direcciones y aclaraciones son
      texto libre: una palabra larga sin espacios estira su caja y aparece
      scroll horizontal en el celular. Que corte y siga abajo. Para que alcance,
      el hijo de un flex que la contenga tiene que poder achicarse (min-w-0). */
   overflow-wrap: break-word;
+}
+
+/* ---------------------------------------------------------------------
+   Andamio temporal: los 16px de los campos en móvil
+
+   Regla 4 de la sección 8 del doc, la que no se discute: todo campo de
+   formulario va a 16px como mínimo en móvil, porque Safari en iOS agranda
+   la página al enfocar un campo con letra más chica y no vuelve solo.
+
+   Hace falta porque la escala nueva bajó `text-base` de 16px a 15px, y los
+   43 campos del proyecto (39 de `ESTILO_INPUT_BASE`, 2 del login y 2 de la
+   landing) usaban justamente `text-base` para llegar al mínimo. Sin esto,
+   este paso reintroduce el bug de iOS en todos.
+
+   Está acotada a los campos que declaran `text-base`: así no le toca el
+   tamaño al del código del QR, que pide 30px a propósito. Va fuera de todo
+   `@layer` para ganarle a las utilidades de Tailwind, que es justo lo que
+   tiene que pisar.
+
+   **Al cierre del paso 6 todavía no se puede borrar**, y conviene dejar
+   escrito exactamente a quién protege, porque son dos y están contados:
+
+     - src/app/app/salon/[id]/carga-pedido.tsx, la nota de un ítem
+     - src/app/[slug]/carta/piezas.tsx, el `<textarea>` de la nota del pedido
+
+   De los 43 campos originales quedan 12 fuera de `Campo`, pero solo esos dos
+   declaran `text-base` (15px): los otros diez son checkboxes y radios, que no
+   tienen letra propia, o campos de texto que ya piden `text-lg` o más —el
+   buscador del salón, el de disponibilidad y el código del QR del mozo—. O
+   sea que borrar esto hoy rompe esas dos pantallas y ninguna otra.
+
+   **Se borra cuando se migren la operativa y el cliente** (pasos 7 y 8): ahí
+   esos dos campos pasan a `Campo`, que pide `text-campo` (16px) por su
+   cuenta, y la regla queda sin nadie a quien proteger.
+   --------------------------------------------------------------------- */
+
+@media (width < 40rem) {
+  input[class*="text-base"],
+  select[class*="text-base"],
+  textarea[class*="text-base"] {
+    font-size: 16px;
+  }
 }

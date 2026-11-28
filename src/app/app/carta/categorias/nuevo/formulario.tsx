@@ -2,6 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { Tarjeta } from "@/components/tarjeta";
+
 import {
   crearCategoria,
   type CampoNuevaCategoria,
@@ -11,16 +16,6 @@ import {
 type SectorOpcion = { id: string; nombre: string };
 
 const ESTADO_INICIAL: EstadoNuevaCategoria = {};
-
-const ESTILO_LABEL = "mb-1 block text-sm font-medium text-neutral-700";
-const ESTILO_INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-base outline-none focus:ring-1 sm:text-sm";
-
-function claseInput(conError: boolean): string {
-  return conError
-    ? `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`
-    : `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
 
 export function FormularioNuevaCategoria({
   sectores,
@@ -33,9 +28,15 @@ export function FormularioNuevaCategoria({
   );
 
   const [nombre, setNombre] = useState(estado.valores?.nombre ?? "");
-  const [sectorId, setSectorId] = useState(
-    estado.valores?.sectorId ?? sectores[0]?.id ?? "",
-  );
+
+  // Remonte del `<select>` en cada envío — ver "Trampa conocida: el reset del
+  // formulario" en docs/ARQUITECTURA.md.
+  const [intento, setIntento] = useState(0);
+  const [estadoPrevio, setEstadoPrevio] = useState(estado);
+  if (estadoPrevio !== estado) {
+    setEstadoPrevio(estado);
+    setIntento((numero) => numero + 1);
+  }
 
   const refNombre = useRef<HTMLInputElement>(null);
   const refSector = useRef<HTMLSelectElement>(null);
@@ -53,67 +54,51 @@ export function FormularioNuevaCategoria({
   }, [estado]);
 
   return (
-    <form
+    <Tarjeta
+      as="form"
+      densidad="interna"
       action={accion}
-      className="max-w-xl space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
+      className="max-w-xl space-y-4"
     >
-      <div>
-        <label htmlFor="nombre" className={ESTILO_LABEL}>
-          Nombre
-        </label>
-        <input
-          ref={refNombre}
-          id="nombre"
-          name="nombre"
-          required
-          value={nombre}
-          onChange={(evento) => setNombre(evento.target.value)}
-          className={claseInput(estado.campo === "nombre")}
-        />
-        {estado.campo === "nombre" && (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        )}
-      </div>
+      <Campo
+        densidad="interna"
+        ref={refNombre}
+        id="nombre"
+        name="nombre"
+        etiqueta="Nombre"
+        required
+        value={nombre}
+        onChange={(evento) => setNombre(evento.target.value)}
+        error={estado.campo === "nombre" ? estado.error : undefined}
+      />
 
-      <div>
-        <label htmlFor="sector_id" className={ESTILO_LABEL}>
-          Sector
-        </label>
-        <select
-          ref={refSector}
-          id="sector_id"
-          name="sector_id"
-          value={sectorId}
-          onChange={(evento) => setSectorId(evento.target.value)}
-          className={claseInput(estado.campo === "sector_id")}
-        >
-          {sectores.map((sector) => (
-            <option key={sector.id} value={sector.id}>
-              {sector.nombre}
-            </option>
-          ))}
-        </select>
-        {estado.campo === "sector_id" && (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        )}
-      </div>
+      <Campo
+        as="select"
+        densidad="interna"
+        key={`sector-${intento}`}
+        ref={refSector}
+        id="sector_id"
+        name="sector_id"
+        etiqueta="Sector"
+        defaultValue={estado.valores?.sectorId ?? sectores[0]?.id ?? ""}
+        error={estado.campo === "sector_id" ? estado.error : undefined}
+      >
+        {sectores.map((sector) => (
+          <option key={sector.id} value={sector.id}>
+            {sector.nombre}
+          </option>
+        ))}
+      </Campo>
 
       {estado.error && !estado.campo && (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
+        <CajaDeEstado tono="error" densidad="interna">
           {estado.error}
-        </p>
+        </CajaDeEstado>
       )}
 
-      <button
-        type="submit"
-        disabled={pendiente}
-        className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendiente}>
         {pendiente ? "Creando…" : "Crear categoría"}
-      </button>
-    </form>
+      </Boton>
+    </Tarjeta>
   );
 }

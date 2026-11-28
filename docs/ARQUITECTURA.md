@@ -10,9 +10,10 @@ Si algo de lo que describe este documento cambia (una carpeta se reorganiza, un 
 2. [El recorrido de una request](#el-recorrido-de-una-request)
 3. [Las capas de seguridad](#las-capas-de-seguridad)
 4. [Patrón repetido: cómo está armado un ABM](#patrón-repetido-cómo-está-armado-un-abm)
-5. [Modelo de acceso](#modelo-de-acceso)
-6. [Trampa conocida: Realtime se suscribe como anónimo](#trampa-conocida-realtime-se-suscribe-como-anónimo)
-7. [Guía de diagnóstico](#guía-de-diagnóstico)
+5. [Trampa conocida: el reset del formulario](#trampa-conocida-el-reset-del-formulario-se-come-el-select-el-radio-y-el-checkbox)
+6. [Modelo de acceso](#modelo-de-acceso)
+7. [Trampa conocida: Realtime se suscribe como anónimo](#trampa-conocida-realtime-se-suscribe-como-anónimo)
+8. [Guía de diagnóstico](#guía-de-diagnóstico)
 
 ---
 
@@ -327,9 +328,76 @@ Mesas y zonas (`src/app/app/mesas/`) agregan sobre esto: el alta de mesas tiene 
 
 ### Un aviso que hubo y ya no está
 
-Sectores, categorías y adicionales tenían un paso de confirmación ("esta categoría tiene productos activos, ¿desactivar igual?") con un segundo botón de submit. Se sacó: el `<select>` de Estado, al ser un campo controlado, no sobrevive el reset nativo que React aplica a un `<form action={...}>` en cada envío (React nunca sincroniza `defaultSelected` en un `<select>` controlado, a diferencia de `defaultValue` en un `<input>`, que sí sincroniza en cada render) — con dos botones de submit visibles a la vez, confirmar después del primer envío terminaba mandando el valor que el navegador ya había reseteado, no el elegido. El mismo problema existía en zonas y se solucionó ahí primero; en los otros tres se optó por sacar el paso intermedio en vez de parchearlo, mismo criterio que terminó ganando en zonas. Desactivar con hijos activos asignados es hoy directo, sin aviso, en los cuatro.
+La causa de fondo está en "Trampa conocida: el reset del formulario", más abajo. Sectores, categorías y adicionales tenían un paso de confirmación ("esta categoría tiene productos activos, ¿desactivar igual?") con un segundo botón de submit. Se sacó: el `<select>` de Estado, al ser un campo controlado, no sobrevive el reset nativo que React aplica a un `<form action={...}>` en cada envío (React nunca sincroniza `defaultSelected` en un `<select>` controlado, a diferencia de `defaultValue` en un `<input>`, que sí sincroniza en cada render) — con dos botones de submit visibles a la vez, confirmar después del primer envío terminaba mandando el valor que el navegador ya había reseteado, no el elegido. El mismo problema existía en zonas y se solucionó ahí primero; en los otros tres se optó por sacar el paso intermedio en vez de parchearlo, mismo criterio que terminó ganando en zonas. Desactivar con hijos activos asignados es hoy directo, sin aviso, en los cuatro.
 
 Si se entiende sectores de punta a punta, los otros cuatro son la misma estructura con más columnas y una relación más.
+
+---
+
+## Trampa conocida: el reset del formulario se come el select, el radio y el checkbox
+
+Esta es la causa de fondo de "Un aviso que hubo y ya no está", y es el mismo tema que ya mordió tres veces de formas distintas: el paso de confirmación de sectores/categorías/adicionales, el de zonas, y el alta de usuario perdiendo el rol y el modo de contraseña después de un error de validación. Las dos primeras veces se esquivó el síntoma. Acá queda la causa y el patrón correcto.
+
+**React pide un `form.reset()` en cada envío de un `<form action={...}>`, antes incluso de correr la acción.** En `react-dom` (19.2.8, `react-dom-client.development.js`, `startHostTransition`):
+
+```js
+startTransition(formFiber, queue, pendingState, NotPendingTransition,
+  action === null ? noop : function () {
+    requestFormReset$1(formFiber);   // siempre, y antes de la acción
+    return action(formData);
+  });
+```
+
+No depende del resultado: salga bien o falle, el reset ya está pedido, y `recursivelyResetForms` lo aplica en el commit. **Y el reset no devuelve los campos "al valor inicial" en abstracto: los devuelve a su atributo HTML por defecto**, que para un campo controlado es el que pintó el servidor en la primera carga (el SSR emite los atributos `checked` y `selected` para campos controlados, y el atributo `checked` *es* `defaultChecked`, igual que `selected` *es* `defaultSelected`).
+
+Lo que decide si un campo sobrevive es si React mantiene ese atributo al día. Y lo hace para unos y no para otros:
+
+| Campo | ¿React sincroniza el atributo por defecto? | Qué pasa en el reset |
+| --- | --- | --- |
+| `<input>` de texto y `<textarea>` **controlados** | **Sí**, en cada render: `updateInput` hace `null != value ? setDefaultValue(element, type, value) : …` | Vuelven al valor que ya tenían. **El reset es inofensivo** |
+| `<input type="radio" \| "checkbox">` **controlado** (`checked=`) | **No**: la línea es `null == checked && null != defaultChecked && (element.defaultChecked = …)`, y la guarda lo excluye | Vuelve al valor del servidor |
+| `<input type="radio" \| "checkbox">` **sin controlar** (`defaultChecked=`) | **Sí**, en cada render, por la misma guarda al revés | Vuelve al valor que el estado tiene ahora. **Inofensivo** |
+| `<select>` **controlado** (`value=`) | **No**: `updateOptions(el, multiple, value, /* setDefaultSelected */ false)` | Vuelve al valor del servidor |
+| `<select>` **sin controlar** (`defaultValue=`) | **Solo al montar**: en el update la llamada está guardada por `!!lastMultiple !== !!multiple`, así que cambiar `defaultValue` después no hace nada | Vuelve al `defaultValue` del montaje |
+
+### El patrón correcto
+
+**Textos y `<textarea>`: nada.** Controlados como siempre. Ya sobreviven.
+
+**Radios y checkboxes: `defaultChecked`, nunca `checked`.** Se mantiene el estado de React y el `onChange` igual; lo único que cambia es la prop. Con eso React reescribe `defaultChecked` en cada render y el reset los devuelve a donde ya estaban. **No hace falta remontar nada.** Vale porque en este proyecto esos campos solo cambian por un clic de la persona: si alguna vez hubiera que moverlos desde código, habría que volver a `checked` y remontar.
+
+**`<select>`: `defaultValue` más un `key` que cambie en cada intento.** Es el único campo donde el remonte es inevitable. El `key` va **sobre el select solo**, no sobre el formulario: remontar los campos de texto les hace perder el foco y la posición del cursor, y no lo necesitan.
+
+El número de intento no hace falta pedírselo a la Server Action: `useActionState` devuelve un objeto de estado nuevo por envío, así que alcanza contar cuántas veces cambió, con el patrón de estado derivado de props.
+
+```tsx
+const [intento, setIntento] = useState(0);
+const [estadoPrevio, setEstadoPrevio] = useState(estado);
+if (estadoPrevio !== estado) {
+  setEstadoPrevio(estado);
+  setIntento((numero) => numero + 1);
+}
+
+<Campo
+  as="select"
+  key={`rol-${intento}`}
+  name="rol"
+  defaultValue={estado.valores?.rol ?? rol}
+  onChange={(evento) => setRol(evento.target.value)}
+/>
+```
+
+Para que eso funcione, **la Server Action tiene que devolver en su estado los valores que recibió**, además del error — si no, no hay con qué rearmar el campo. `crearUsuario` ya lo hace (`valores` en todos sus `return` de error) y es lo que hay que copiar en el resto.
+
+### Dónde está aplicado
+
+**En todo el producto.** El patrón arrancó en `/app/usuarios/nuevo` y la normalización del sistema de diseño lo terminó de repartir: hoy los 19 `<select>` del proyecto van por `Campo as="select"`, los 19 con su `key` de intento, y no queda ni uno controlado con `value=`. Los radios y checkboxes que todavía usan `checked=` son 9 y **ninguno vive adentro de un `<form action={...}>`** — son interruptores de pantalla (el filtro de la vista previa, el "una mesa / varias" del alta, el wake lock de cocina, los adicionales de la carta del cliente), así que no hay reset que los toque.
+
+Que esto quede cerrado no significa que no pueda volver: **cualquier campo nuevo adentro de un `<form action={...}>` tiene que nacer con este patrón**, y es lo que `Campo` y `Opcion` imponen por API (ver `docs/DISENO.md`, secciones 4.1 y 4.6). La prop se llama `defaultChecked` y no `marcada` justamente para que la decisión se vea en el lugar de uso.
+
+El síntoma, cuando pasa, es peor que una pantalla fea: el estado de React **no** se resetea, así que quedan tres versiones distintas de la verdad — lo que se ve, lo que React cree, y lo que viaja en el `FormData`. En el alta de usuario eso se veía como el radio en "Generarla automáticamente" con el campo de contraseña todavía abierto.
+
+Un `<input type="hidden">` controlado **no** alcanza como arreglo: salva lo que viaja (es un input, React le mantiene el `defaultValue`) pero deja la pantalla mintiendo.
 
 ---
 

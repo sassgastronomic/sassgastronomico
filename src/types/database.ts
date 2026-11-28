@@ -901,6 +901,21 @@ export interface Database {
         Args: { p_id: string; p_nombre: string; p_activo: boolean };
         Returns: void;
       };
+      // Borrado real de una mesa, la excepción a la regla de oro 2: solo si
+      // no tiene **ninguna** cuenta asociada, ni abierta ni cerrada. Con
+      // una sola, lanza `P0001` con el mensaje para mostrar tal cual y el
+      // único camino sigue siendo desactivarla — ver
+      // src/app/app/mesas/[id]/actions.ts y supabase/migrations/.
+      borrar_mesa: {
+        Args: { p_id: string };
+        Returns: void;
+      };
+      // Idem para una zona: solo si no tiene **ninguna** mesa, activa o
+      // inactiva. No borra nada en cascada.
+      borrar_zona: {
+        Args: { p_id: string };
+        Returns: void;
+      };
       // Crea una ronda de pedido sobre una cuenta abierta: valida rol,
       // cuenta abierta y disponibilidad de cada producto (mismo criterio
       // que carta_publica, sector efectivo incluido) en una sola

@@ -1,5 +1,12 @@
 import Link from "next/link";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import {
+  type IntensidadPastilla,
+  Pastilla,
+  type TonoPastilla,
+} from "@/components/pastilla";
 import { formatearFecha } from "@/lib/fechas";
 import { contarUsuariosOcupados } from "@/lib/miembros/plan";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -40,10 +47,26 @@ const ETIQUETA_PLAN: Record<PlanComercio, string> = {
   completo: "Completo",
 };
 
-const COLOR_PLAN: Record<PlanComercio, string> = {
-  take_away: "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20",
-  salon: "bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-600/20",
-  completo: "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20",
+/**
+ * El plan no es un estado, es una categoría con orden: take away ⊂ salón ⊂
+ * completo. Antes eran tres matices distintos (azul, violeta, índigo) y eso
+ * no entra en el sistema: los semánticos son cuatro y ninguno significa
+ * "plan" (docs/DISENO.md, sección 3).
+ *
+ * En vez de aplanar los tres a gris —que haría ilegible de un vistazo una
+ * tabla de comercios, que es para lo que existe esta pantalla— se usa **un
+ * solo tono en tres intensidades**: neutro, suave y sólido. Un plan es una
+ * escalera, así que se dibuja como una escalera. El tono es `atencion`, el
+ * mismo que ya marca al dueño en el listado de usuarios, porque es el único
+ * de los cuatro que no quiere decir "algo salió bien o mal".
+ */
+const PASTILLA_PLAN: Record<
+  PlanComercio,
+  { tono: TonoPastilla; intensidad: IntensidadPastilla }
+> = {
+  take_away: { tono: "neutro", intensidad: "suave" },
+  salon: { tono: "atencion", intensidad: "suave" },
+  completo: { tono: "atencion", intensidad: "solido" },
 };
 
 const ETIQUETA_ESTADO: Record<EstadoComercio, string> = {
@@ -51,9 +74,11 @@ const ETIQUETA_ESTADO: Record<EstadoComercio, string> = {
   suspendido: "Suspendido",
 };
 
-const COLOR_ESTADO: Record<EstadoComercio, string> = {
-  activo: "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20",
-  suspendido: "bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20",
+// El estado sí es un estado, así que acá los semánticos van derecho: el par
+// suave de `exito` y el de `error`, igual que en el listado de usuarios.
+const PASTILLA_ESTADO: Record<EstadoComercio, TonoPastilla> = {
+  activo: "exito",
+  suspendido: "error",
 };
 
 /**
@@ -158,13 +183,10 @@ export default async function PaginaAdmin() {
   if (resultado.error !== null) {
     return (
       <div className="space-y-6">
-        <h1 className="text-xl font-semibold text-neutral-900">Comercios</h1>
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <h1 className="text-lg font-extrabold">Comercios</h1>
+        <CajaDeEstado tono="error" densidad="interna">
           {resultado.error}
-        </p>
+        </CajaDeEstado>
       </div>
     );
   }
@@ -173,105 +195,110 @@ export default async function PaginaAdmin() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-neutral-900">Comercios</h1>
+      <h1 className="text-lg font-extrabold">Comercios</h1>
 
       {comercios.length === 0 && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Todavía no hay comercios cargados.
-          </p>
-          <Link
-            href="/admin/comercios/nuevo"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Crear comercio
-          </Link>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          accion={
+            <Boton href="/admin/comercios/nuevo" densidad="interna">
+              Crear comercio
+            </Boton>
+          }
+        >
+          Todavía no hay comercios cargados.
+        </CajaDeEstado>
       )}
 
       {comercios.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-neutral-200 text-sm">
-            <thead className="bg-neutral-50">
+        <div className="overflow-x-auto rounded-interna border-borde-suave borde-interna bg-papel">
+          <table className="min-w-full divide-y divide-borde-suave text-sm">
+            <thead className="bg-crema">
               <tr>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Comercio
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Plan
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Estado
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Usuarios
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Creado
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-borde-suave">
               {comercios.map((comercio) => {
                 const hrefEditar = `/admin/comercios/${comercio.id}`;
                 return (
-                  <tr key={comercio.id} className="hover:bg-neutral-50">
+                  <tr
+                    key={comercio.id}
+                    className="transition-colors hover:bg-crema"
+                  >
                     <td className="p-0">
                       <Link href={hrefEditar} className="block px-4 py-3">
-                        <p className="font-medium text-neutral-900">
+                        <p className="font-medium text-tinta">
                           {comercio.nombre}
                         </p>
-                        <p className="text-xs text-neutral-500">
+                        <p className="font-codigo text-xs text-tinta-suave">
                           /{comercio.slug}
                         </p>
                         {comercio.duenio ? (
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-tinta-suave">
                             {comercio.duenio.email ?? comercio.duenio.nombre}
                           </p>
                         ) : (
-                          <p className="mt-0.5 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
+                          <Pastilla tono="aviso" densidad="interna" className="mt-0.5">
                             Sin dueño asignado
-                          </p>
+                          </Pastilla>
                         )}
                       </Link>
                     </td>
                     <td className="p-0">
                       <Link href={hrefEditar} className="block px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${COLOR_PLAN[comercio.plan]}`}
+                        <Pastilla
+                          densidad="interna"
+                          {...PASTILLA_PLAN[comercio.plan]}
                         >
                           {ETIQUETA_PLAN[comercio.plan]}
-                        </span>
+                        </Pastilla>
                       </Link>
                     </td>
                     <td className="p-0">
                       <Link href={hrefEditar} className="block px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${COLOR_ESTADO[comercio.estado]}`}
+                        <Pastilla
+                          tono={PASTILLA_ESTADO[comercio.estado]}
+                          densidad="interna"
                         >
                           {ETIQUETA_ESTADO[comercio.estado]}
-                        </span>
+                        </Pastilla>
                       </Link>
                     </td>
                     <td className="p-0">
                       <Link
                         href={hrefEditar}
-                        className="block px-4 py-3 text-neutral-700"
+                        className="block px-4 py-3 text-tinta"
                       >
                         {comercio.usuariosOcupados} / {comercio.limite_usuarios}
                       </Link>
@@ -279,7 +306,7 @@ export default async function PaginaAdmin() {
                     <td className="p-0">
                       <Link
                         href={hrefEditar}
-                        className="block px-4 py-3 text-neutral-500"
+                        className="block px-4 py-3 text-tinta-suave"
                       >
                         {formatearFecha(
                           comercio.creado_en,

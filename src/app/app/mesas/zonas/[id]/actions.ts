@@ -10,6 +10,49 @@ import { validarNombreZona } from "@/lib/zonas/validacion";
 
 export type CampoEditarZona = "nombre" | "activo";
 
+/**
+ * Borra una zona de verdad: la excepción a la regla de oro 2, acotada a lo
+ * que nunca se usó. Ver docs/SCHEMA.md.
+ *
+ * La regla vive en `borrar_zona` (supabase/migrations/): si la zona tiene
+ * aunque sea una mesa —activa o inactiva— la rechaza con `P0001`. **No
+ * borra mesas en cascada**, al revés de lo que hace
+ * `actualizar_zona_con_mesas` con el estado: desactivar arrastra, borrar no.
+ */
+export async function borrarZona(id: string): Promise<{ error: string }> {
+  if (!id) {
+    return { error: "Falta la zona a borrar." };
+  }
+
+  const contexto = await obtenerContextoComercio();
+  if (contexto.tipo !== "activo") {
+    redirect("/app");
+  }
+  if (contexto.rol !== "duenio") {
+    redirect("/app");
+  }
+  if (!planPermiteSalon(contexto.comercio.plan)) {
+    redirect("/app");
+  }
+
+  const supabase = await crearClienteServidor();
+
+  const { error } = await supabase.rpc("borrar_zona", { p_id: id });
+
+  if (error) {
+    return {
+      error:
+        error.code === "P0001"
+          ? error.message
+          : "No se pudo borrar la zona. Probá de nuevo en un momento.",
+    };
+  }
+
+  revalidatePath("/app/mesas/zonas");
+  revalidatePath("/app/mesas");
+  redirect("/app/mesas/zonas");
+}
+
 export type EstadoEditarZona = {
   error?: string;
   campo?: CampoEditarZona;

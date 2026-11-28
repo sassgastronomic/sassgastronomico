@@ -19,13 +19,11 @@ export default async function PaginaNuevoAdicional() {
     <div className="space-y-6">
       <Link
         href="/app/carta/adicionales"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Adicionales
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
-        Crear adicional
-      </h1>
+      <h1 className="text-lg font-extrabold">Crear adicional</h1>
       <FormularioNuevoAdicional />
     </div>
   );

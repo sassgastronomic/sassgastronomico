@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { planPermiteRol } from "@/lib/miembros/plan";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -32,20 +33,16 @@ export default async function PaginaNuevoUsuario() {
       <div className="space-y-6">
         <Link
           href="/app/usuarios"
-          className="text-sm text-neutral-500 hover:text-neutral-700"
+          className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
         >
           ← Usuarios
         </Link>
-        <h1 className="text-xl font-semibold text-neutral-900">
-          Crear usuario
-        </h1>
-        <div className="max-w-xl rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="text-sm text-neutral-500">
-            Llegaste al límite de {contexto.comercio.limite_usuarios} usuarios
-            de tu plan. Desactivá a alguien o pedí una ampliación para poder
-            crear uno nuevo.
-          </p>
-        </div>
+        <h1 className="text-lg font-extrabold">Crear usuario</h1>
+        <CajaDeEstado tono="vacio" densidad="interna" className="max-w-xl">
+          Llegaste al límite de {contexto.comercio.limite_usuarios} usuarios de
+          tu plan. Desactivá a alguien o pedí una ampliación para poder crear
+          uno nuevo.
+        </CajaDeEstado>
       </div>
     );
   }
@@ -62,11 +59,11 @@ export default async function PaginaNuevoUsuario() {
     <div className="space-y-6">
       <Link
         href="/app/usuarios"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Usuarios
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">Crear usuario</h1>
+      <h1 className="text-lg font-extrabold">Crear usuario</h1>
       <FormularioNuevoUsuario
         sectores={sectores ?? []}
         permiteMozo={planPermiteRol(contexto.comercio.plan, "mozo")}

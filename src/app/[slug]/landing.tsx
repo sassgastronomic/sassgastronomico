@@ -12,6 +12,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { Campo } from "@/components/campo";
 import { formatearPrecio } from "@/lib/landing/precios";
 import {
   LIMITES_PEDIDO,
@@ -359,53 +360,6 @@ function AvisoPedidoReciente({
   );
 }
 
-function CampoTexto({
-  id,
-  etiqueta,
-  ayuda,
-  error,
-  refCampo,
-  ...props
-}: {
-  id: string;
-  etiqueta: string;
-  ayuda?: string;
-  error?: string;
-  refCampo: React.Ref<HTMLInputElement>;
-} & Omit<React.InputHTMLAttributes<HTMLInputElement>, "id" | "className">) {
-  const idAyuda = `${id}-ayuda`;
-  return (
-    <div>
-      <label htmlFor={id} className="block text-base font-semibold">
-        {etiqueta}
-      </label>
-      {ayuda && (
-        <p id={idAyuda} className="text-sm text-neutral-500">
-          {ayuda}
-        </p>
-      )}
-      <input
-        ref={refCampo}
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={ayuda ? idAyuda : undefined}
-        aria-errormessage={error ? `${id}-error` : undefined}
-        className={`mt-2 w-full rounded-2xl border-2 bg-white px-4 py-3.5 text-base text-neutral-900 outline-none placeholder:text-neutral-400 ${
-          error
-            ? "border-red-500 focus:border-red-600"
-            : "border-neutral-200 focus:border-neutral-900"
-        }`}
-        {...props}
-      />
-      {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-red-700">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
 /**
  * El pedido antes de mandarlo: lo que lleva, cómo lo recibe y a nombre de
  * quién. Sin teléfono: el contacto es el chat de WhatsApp que se abre al
@@ -680,8 +634,9 @@ function HojaPedido({
 
           {modalidad === "envio" && (
             <div className="mt-5 space-y-3">
-              <CampoTexto
-                refCampo={refDireccion}
+              <Campo
+                densidad="cliente"
+                ref={refDireccion}
                 id="direccion-envio"
                 etiqueta="¿A dónde te lo llevamos?"
                 ayuda="Calle, número, y piso o depto si hace falta."
@@ -705,8 +660,9 @@ function HojaPedido({
         </fieldset>
 
         <div className="mt-8">
-          <CampoTexto
-            refCampo={refNombre}
+          <Campo
+            densidad="cliente"
+            ref={refNombre}
             id="nombre-cliente"
             etiqueta="¿A nombre de quién?"
             ayuda="Para que el local sepa de quién es el pedido."
@@ -723,32 +679,23 @@ function HojaPedido({
           />
         </div>
 
-        <div className="mt-8">
-          <label htmlFor="nota-pedido" className="text-lg font-bold">
-            ¿Algo más que el local tenga que saber?
-          </label>
-          <p className="text-sm text-neutral-500">
-            Opcional. Ej: &quot;tocar el timbre 2B&quot;, &quot;sin
-            cubiertos&quot;.
-          </p>
-          <textarea
-            ref={refNota}
-            id="nota-pedido"
-            rows={2}
-            maxLength={LIMITES_PEDIDO.nota}
-            value={nota}
-            onChange={(evento) => {
-              setNota(evento.target.value);
-              limpiarError("nota");
-            }}
-            className="mt-3 w-full resize-none rounded-2xl border-2 border-neutral-200 bg-white px-4 py-3 text-base text-neutral-900 outline-none focus:border-neutral-900"
-          />
-          {errores.nota && (
-            <p className="mt-1.5 text-sm font-medium text-red-700">
-              {errores.nota}
-            </p>
-          )}
-        </div>
+        <Campo
+          as="textarea"
+          densidad="cliente"
+          className="mt-8"
+          ref={refNota}
+          id="nota-pedido"
+          etiqueta="¿Algo más que el local tenga que saber?"
+          ayuda='Opcional. Ej: "tocar el timbre 2B", "sin cubiertos".'
+          error={errores.nota}
+          rows={2}
+          maxLength={LIMITES_PEDIDO.nota}
+          value={nota}
+          onChange={(evento) => {
+            setNota(evento.target.value);
+            limpiarError("nota");
+          }}
+        />
       </form>
 
       {mostrarConfirmacion && (

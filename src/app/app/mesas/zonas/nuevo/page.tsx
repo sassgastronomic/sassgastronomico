@@ -24,11 +24,11 @@ export default async function PaginaNuevaZona() {
     <div className="space-y-6">
       <Link
         href="/app/mesas/zonas"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Zonas
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">Crear zona</h1>
+      <h1 className="text-lg font-extrabold">Crear zona</h1>
       <FormularioNuevaZona />
     </div>
   );

@@ -26,6 +26,7 @@ Desde el sprint 3, todo cambio de base pasa por una migración de Supabase CLI �
 
 1. **Toda tabla de negocio lleva `comercio_id`.** Las políticas RLS filtran por ahí: un comercio nunca ve datos de otro.
 2. **No se borra, se desactiva.** Productos, adicionales, mesas y usuarios usan `activo = false`. Los pedidos viejos siguen intactos.
+   - **Excepción: lo que nunca se usó sí se borra.** Ver "Borrado real" más abajo.
 3. **Los pedidos guardan copias** de nombre, precio y sector de productos y adicionales. Cambiar la carta no altera el historial.
 4. **El plan del comercio decide qué se ve y qué se permite.** No se mueven ni borran datos al cambiar de plan.
 5. **No hay pagos online.** Los comercios los crean los admins (nosotros) y activan/suspenden el plan a mano.
@@ -53,6 +54,36 @@ grant execute on function nombre_funcion(tipos, de, los, argumentos) to authenti
 - Esta regla se sumó en el sprint 3 y ya se aplicó retroactivamente a todas las funciones existentes a esa fecha (helpers de permisos, triggers, `carta_publica`, `crear_pedido_landing`, etc.), no solo a las nuevas del sprint. Cualquier función que se agregue de acá en adelante también tiene que llevarla.
 - **Ojo con `authenticated`**: Supabase le da `EXECUTE` *directo* (no a través de `PUBLIC`) a toda función nueva del esquema `public`. Una función de uso interno — que solo llaman otras funciones `security definer`, como `plazos_seguimiento` o `motivo_estado_pedido` — tiene que revocárselo explícito: `revoke execute on function … from public, anon, authenticated;`.
 - Los triggers (`crear_perfil_nuevo_usuario`, `asignar_numero_pedido`, `validar_limite_usuarios`, etc.) llevan el `revoke` pero **sin** `grant` a ningún rol: nadie los invoca directo, el motor los dispara solo al ocurrir el evento (`insert`/`update` de la tabla), y eso no requiere `EXECUTE` de quien dispara el evento — revocar `PUBLIC` no rompe el trigger.
+
+## Borrado real: la excepción a la regla de oro 2
+
+La regla 2 existe para que el historial no se rompa: un pedido viejo tiene que poder seguir contando de qué mesa salió, con qué nombre y a qué precio. Eso no se negocia.
+
+Pero desactivar era también el único camino para **una mesa creada por error o una zona de prueba**, y eso deja basura permanente en la pantalla del dueño: una fila "Inactiva" que nunca sirvió para nada y no se puede sacar. La excepción se abre ahí, con el límite más estrecho que se puede trazar: **se borra lo que nunca tuvo uso**.
+
+Hoy aplica a dos tablas:
+
+| Tabla | Se borra solo si | Si no |
+| --- | --- | --- |
+| `mesas` | No tiene **ninguna** cuenta asociada, ni abierta ni cerrada | Desactivarla, como siempre |
+| `zonas` | No tiene **ninguna** mesa, activa o inactiva | Mover o borrar esas mesas primero |
+
+**Nada se borra en cascada.** Borrar una zona no toca sus mesas: si tiene alguna, la operación se rechaza. Es la diferencia con desactivar, que sí arrastra (`actualizar_zona_con_mesas` apaga todas las mesas de la zona).
+
+### Por qué la regla vive en el motor
+
+Las funciones son `borrar_mesa(p_id uuid)` y `borrar_zona(p_id uuid)`, las dos `security definer`, las dos con `tiene_rol(comercio_id, '{duenio}')` adentro.
+
+Van en la base y no solo en la pantalla por dos razones que se suman:
+
+1. Las policies `mesas_duenio` y `zonas_duenio` son `for all`, así que **RLS ya le permite al dueño un DELETE directo**. Sin estas funciones, el único freno a un borrado indebido son las dos claves foráneas (`cuentas_mesa_id_fkey` y `mesas_zona_id_fkey`, las dos `no action`). Esas FK **sí** son un candado real del motor —por eso el dato nunca se puede perder, ni por un bug de la app ni por una llamada directa a la API—, pero contestan un `23503` ilegible.
+2. Las funciones hacen explícita la regla (el conteo, el mensaje, el rol) y devuelven un `P0001` cuyo texto la pantalla muestra tal cual.
+
+O sea: la integridad la garantizan las FK, y la **regla de negocio legible** la garantizan las funciones.
+
+A propósito, `borrar_zona` **no** protege a la última zona del comercio, al revés de lo que hace `actualizar_zona_con_mesas` al desactivar. Esa protección existe para que el salón no quede sin ninguna zona activa *teniendo mesas*; una zona sin mesas no puede dejar nada huérfano, y `/app/mesas` ya guía a crear una zona cuando no hay ninguna.
+
+En la interfaz (`/app/mesas/[id]` y `/app/mesas/zonas/[id]`) el borrado va en su propia tarjeta, separada del formulario de guardar, con una línea que contrasta desactivar contra borrar, el botón en la variante `peligro` y una confirmación en una `Hoja` antes de hacer nada. Cuando no se puede borrar, el botón queda deshabilitado y se dice por qué.
 
 ## Advisors de Supabase
 
@@ -234,7 +265,7 @@ Cuando se acaba algo, quien se entera primero es la cocina. Marcarlo **sin stock
 
 ### Salón y pedidos (sprints 3 a 6)
 
-**`zonas`**: `id`, `comercio_id`, `nombre` ("Salón", "Terraza"), `orden`, `activo`. Desactivar una zona arrastra `activo = false` a todas sus mesas, y reactivarla las vuelve a activar a todas (sin importar si alguna estaba desactivada aparte) — lo hace, en una sola transacción, la función `actualizar_zona_con_mesas`. No se puede desactivar la última zona activa del comercio, ni una zona con una mesa con cuenta abierta. Mientras una mesa hereda "Inactiva" de su zona, no se puede editar individualmente (`/app/mesas/[id]` redirige a `/app/mesas`).
+**`zonas`**: `id`, `comercio_id`, `nombre` ("Salón", "Terraza"), `orden`, `activo`. Desactivar una zona arrastra `activo = false` a todas sus mesas, y reactivarla las vuelve a activar a todas (sin importar si alguna estaba desactivada aparte) — lo hace, en una sola transacción, la función `actualizar_zona_con_mesas`. No se puede desactivar la última zona activa del comercio, ni una zona con una mesa con cuenta abierta. **Borrar es otra cosa y no arrastra nada**: una zona se borra solo si no le queda ninguna mesa, y ahí no hay última zona que proteger — ver "Borrado real" más arriba. Mientras una mesa hereda "Inactiva" de su zona, no se puede editar individualmente (`/app/mesas/[id]` redirige a `/app/mesas`).
 
 **`mesas`**: `id`, `comercio_id`, `zona_id` (→ `zonas`), `nombre` ("Mesa 4"), `activo`, `orden`.
 

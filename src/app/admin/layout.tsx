@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
 import { cerrarSesion } from "@/lib/auth/actions";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -40,29 +40,23 @@ export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <header className="border-b border-neutral-200 bg-white">
+    <div className="min-h-screen bg-crema">
+      <header className="borde-b-interna border-borde-suave bg-papel">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
           <div>
-            <p className="text-sm font-semibold text-neutral-900">
+            <p className="text-sm font-bold text-tinta">
               Panel de administrador
             </p>
-            <p className="text-xs text-neutral-500">{user.email}</p>
+            <p className="text-xs text-tinta-suave">{user.email}</p>
           </div>
           <div className="flex items-center gap-3">
-            <Link
-              href="/admin/comercios/nuevo"
-              className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-neutral-700"
-            >
+            <Boton href="/admin/comercios/nuevo" densidad="interna">
               Crear comercio
-            </Link>
+            </Boton>
             <form action={cerrarSesion}>
-              <button
-                type="submit"
-                className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
-              >
+              <Boton densidad="interna" variante="secundario" type="submit">
                 Cerrar sesión
-              </button>
+              </Boton>
             </form>
           </div>
         </div>

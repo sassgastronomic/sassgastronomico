@@ -2,6 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { GrupoOpciones, Opcion } from "@/components/opcion";
+import { Tarjeta } from "@/components/tarjeta";
 import type { Database } from "@/types/database";
 
 import {
@@ -28,16 +33,6 @@ type CategoriaConProductos = {
 
 const ESTADO_INICIAL: EstadoEditarAdicional = {};
 
-const ESTILO_LABEL = "mb-1 block text-sm font-medium text-neutral-700";
-const ESTILO_INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-base outline-none focus:ring-1 sm:text-sm";
-
-function claseInput(conError: boolean): string {
-  return conError
-    ? `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`
-    : `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
-
 export function FormularioEditarAdicional({
   adicional,
   categorias,
@@ -58,12 +53,19 @@ export function FormularioEditarAdicional({
   const [precioExtra, setPrecioExtra] = useState(
     estado.valores?.precioExtra ?? String(adicional.precio_extra),
   );
-  const [activo, setActivo] = useState(
-    estado.valores?.activo ?? String(adicional.activo),
-  );
   const [productosAsignados, setProductosAsignados] = useState<string[]>(
     estado.valores?.productosAsignados ?? productosAsignadosIniciales,
   );
+
+  // Remonte del `<select>` de estado en cada envío. Los checkboxes van con
+  // `defaultChecked` y no lo necesitan. Ver "Trampa conocida: el reset del
+  // formulario" en docs/ARQUITECTURA.md.
+  const [intento, setIntento] = useState(0);
+  const [estadoPrevio, setEstadoPrevio] = useState(estado);
+  if (estadoPrevio !== estado) {
+    setEstadoPrevio(estado);
+    setIntento((numero) => numero + 1);
+  }
 
   const refNombre = useRef<HTMLInputElement>(null);
   const refPrecio = useRef<HTMLInputElement>(null);
@@ -95,116 +97,102 @@ export function FormularioEditarAdicional({
   );
 
   return (
-    <form
+    <Tarjeta
+      as="form"
+      densidad="interna"
       action={accion}
-      className="max-w-xl space-y-6 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
+      className="max-w-xl space-y-6"
     >
       <input type="hidden" name="id" value={adicional.id} />
 
       <div className="space-y-4">
-        <div>
-          <label htmlFor="nombre" className={ESTILO_LABEL}>
-            Nombre
-          </label>
-          <input
-            ref={refNombre}
-            id="nombre"
-            name="nombre"
-            required
-            value={nombre}
-            onChange={(evento) => setNombre(evento.target.value)}
-            className={claseInput(estado.campo === "nombre")}
-          />
-          {estado.campo === "nombre" && (
-            <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-          )}
-        </div>
+        <Campo
+          densidad="interna"
+          ref={refNombre}
+          id="nombre"
+          name="nombre"
+          etiqueta="Nombre"
+          required
+          value={nombre}
+          onChange={(evento) => setNombre(evento.target.value)}
+          error={estado.campo === "nombre" ? estado.error : undefined}
+        />
 
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="precio_extra" className={ESTILO_LABEL}>
-              Precio extra
-            </label>
-            <input
-              ref={refPrecio}
-              id="precio_extra"
-              name="precio_extra"
-              type="number"
-              min={0}
-              step="0.01"
-              required
-              value={precioExtra}
-              onChange={(evento) => setPrecioExtra(evento.target.value)}
-              className={claseInput(estado.campo === "precio_extra")}
-            />
-            {estado.campo === "precio_extra" ? (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            ) : (
-              <p className="mt-1 text-xs text-neutral-500">0 si es gratis.</p>
-            )}
-          </div>
+          <Campo
+            densidad="interna"
+            ref={refPrecio}
+            id="precio_extra"
+            name="precio_extra"
+            etiqueta="Precio extra"
+            type="number"
+            min={0}
+            step="0.01"
+            required
+            value={precioExtra}
+            onChange={(evento) => setPrecioExtra(evento.target.value)}
+            error={estado.campo === "precio_extra" ? estado.error : undefined}
+            ayuda={
+              estado.campo === "precio_extra" ? undefined : "0 si es gratis."
+            }
+          />
 
-          <div>
-            <label htmlFor="activo" className={ESTILO_LABEL}>
-              Estado
-            </label>
-            <select
-              ref={refActivo}
-              id="activo"
-              name="activo"
-              value={activo}
-              onChange={(evento) => setActivo(evento.target.value)}
-              className={claseInput(estado.campo === "activo")}
-            >
-              <option value="true">Activo</option>
-              <option value="false">Inactivo</option>
-            </select>
-            {estado.campo === "activo" && (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            )}
-          </div>
+          <Campo
+            as="select"
+            densidad="interna"
+            key={`activo-${intento}`}
+            ref={refActivo}
+            id="activo"
+            name="activo"
+            etiqueta="Estado"
+            defaultValue={estado.valores?.activo ?? String(adicional.activo)}
+            error={estado.campo === "activo" ? estado.error : undefined}
+          >
+            <option value="true">Activo</option>
+            <option value="false">Inactivo</option>
+          </Campo>
         </div>
       </div>
 
-      <div className="border-t border-neutral-200 pt-4">
-        <p className="mb-1 text-sm font-semibold text-neutral-900">
-          Productos
-        </p>
-        <p className="mb-3 text-xs text-neutral-500">
-          A qué productos se les ofrece este adicional.
-        </p>
-
+      <GrupoOpciones
+        densidad="interna"
+        etiqueta="Productos"
+        ayuda="A qué productos se les ofrece este adicional."
+        className="borde-t-interna border-borde-suave pt-4"
+      >
         {!hayProductos ? (
-          <p className="text-sm text-neutral-500">
+          <p className="mt-2 text-sm text-tinta-suave">
             Todavía no hay productos activos cargados.
           </p>
         ) : (
-          <div className="max-h-80 space-y-4 overflow-y-auto rounded-md border border-neutral-200 p-3">
+          <div className="mt-2 max-h-80 space-y-4 overflow-y-auto rounded-interna border-borde-suave borde-interna p-3">
             {categorias.map(
               (categoria) =>
                 categoria.productos.length > 0 && (
                   <div key={categoria.id}>
-                    <p className="mb-1 text-xs font-semibold text-neutral-500">
+                    <p className="mb-1 text-xs font-medium text-tinta-suave">
                       {categoria.nombre}
                     </p>
                     <div className="space-y-1">
                       {categoria.productos.map((producto) => (
-                        <label
+                        <Opcion
                           key={producto.id}
-                          className="flex items-center gap-2 text-sm text-neutral-700"
+                          tipo="checkbox"
+                          densidad="interna"
+                          name="producto_id"
+                          value={producto.id}
+                          defaultChecked={productosAsignados.includes(
+                            producto.id,
+                          )}
+                          onChange={(evento) =>
+                            alternarProducto(
+                              producto.id,
+                              evento.target.checked,
+                            )
+                          }
                         >
-                          <input
-                            type="checkbox"
-                            name="producto_id"
-                            value={producto.id}
-                            checked={productosAsignados.includes(producto.id)}
-                            onChange={(evento) =>
-                              alternarProducto(producto.id, evento.target.checked)
-                            }
-                            className="h-4 w-4 rounded border-neutral-300"
-                          />
                           {producto.nombre}
-                        </label>
+                        </Opcion>
                       ))}
                     </div>
                   </div>
@@ -212,24 +200,17 @@ export function FormularioEditarAdicional({
             )}
           </div>
         )}
-      </div>
+      </GrupoOpciones>
 
       {estado.error && !estado.campo && (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
+        <CajaDeEstado tono="error" densidad="interna">
           {estado.error}
-        </p>
+        </CajaDeEstado>
       )}
 
-      <button
-        type="submit"
-        disabled={pendiente}
-        className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendiente}>
         {pendiente ? "Guardando…" : "Guardar cambios"}
-      </button>
-    </form>
+      </Boton>
+    </Tarjeta>
   );
 }

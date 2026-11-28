@@ -2,6 +2,10 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { Tarjeta } from "@/components/tarjeta";
 import type { Database } from "@/types/database";
 
 import {
@@ -17,16 +21,6 @@ type ZonaEditable = Pick<
 
 const ESTADO_INICIAL: EstadoEditarZona = {};
 
-const ESTILO_LABEL = "mb-1 block text-sm font-medium text-neutral-700";
-const ESTILO_INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-base outline-none focus:ring-1 sm:text-sm";
-
-function claseInput(conError: boolean): string {
-  return conError
-    ? `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`
-    : `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
-
 export function FormularioEditarZona({
   zona,
   tieneCuentaAbierta,
@@ -40,9 +34,15 @@ export function FormularioEditarZona({
   );
 
   const [nombre, setNombre] = useState(estado.valores?.nombre ?? zona.nombre);
-  const [activo, setActivo] = useState(
-    estado.valores?.activo ?? String(zona.activo),
-  );
+
+  // Remonte del `<select>` en cada envío — ver "Trampa conocida: el reset del
+  // formulario" en docs/ARQUITECTURA.md.
+  const [intento, setIntento] = useState(0);
+  const [estadoPrevio, setEstadoPrevio] = useState(estado);
+  if (estadoPrevio !== estado) {
+    setEstadoPrevio(estado);
+    setIntento((numero) => numero + 1);
+  }
 
   const refNombre = useRef<HTMLInputElement>(null);
   const refActivo = useRef<HTMLSelectElement>(null);
@@ -60,75 +60,57 @@ export function FormularioEditarZona({
   }, [estado]);
 
   return (
-    <form
+    <Tarjeta
+      as="form"
+      densidad="interna"
       action={accion}
-      className="max-w-xl space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
+      className="max-w-xl space-y-4"
     >
       <input type="hidden" name="id" value={zona.id} />
 
-      <div>
-        <label htmlFor="nombre" className={ESTILO_LABEL}>
-          Nombre
-        </label>
-        <input
-          ref={refNombre}
-          id="nombre"
-          name="nombre"
-          required
-          value={nombre}
-          onChange={(evento) => setNombre(evento.target.value)}
-          className={claseInput(estado.campo === "nombre")}
-        />
-        {estado.campo === "nombre" && (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        )}
-      </div>
+      <Campo
+        densidad="interna"
+        ref={refNombre}
+        id="nombre"
+        name="nombre"
+        etiqueta="Nombre"
+        required
+        value={nombre}
+        onChange={(evento) => setNombre(evento.target.value)}
+        error={estado.campo === "nombre" ? estado.error : undefined}
+      />
 
-      <div>
-        <label htmlFor="activo" className={ESTILO_LABEL}>
-          Estado
-        </label>
-        <select
-          ref={refActivo}
-          id="activo"
-          name="activo"
-          value={activo}
-          onChange={(evento) => setActivo(evento.target.value)}
-          className={claseInput(estado.campo === "activo")}
-        >
-          <option value="true">Activa</option>
-          <option value="false" disabled={tieneCuentaAbierta}>
-            Inactiva{tieneCuentaAbierta ? " (tiene una cuenta abierta)" : ""}
-          </option>
-        </select>
-        {estado.campo === "activo" ? (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        ) : (
-          tieneCuentaAbierta && (
-            <p className="mt-1 text-xs text-amber-600">
-              Esta zona tiene una mesa con una cuenta abierta: no se puede
-              desactivar hasta que se cierre.
-            </p>
-          )
-        )}
-      </div>
+      <Campo
+        as="select"
+        densidad="interna"
+        key={`activo-${intento}`}
+        ref={refActivo}
+        id="activo"
+        name="activo"
+        etiqueta="Estado"
+        defaultValue={estado.valores?.activo ?? String(zona.activo)}
+        error={estado.campo === "activo" ? estado.error : undefined}
+        ayuda={
+          estado.campo !== "activo" && tieneCuentaAbierta
+            ? "Esta zona tiene una mesa con una cuenta abierta: no se puede desactivar hasta que se cierre."
+            : undefined
+        }
+      >
+        <option value="true">Activa</option>
+        <option value="false" disabled={tieneCuentaAbierta}>
+          Inactiva{tieneCuentaAbierta ? " (tiene una cuenta abierta)" : ""}
+        </option>
+      </Campo>
 
       {estado.error && !estado.campo && (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
+        <CajaDeEstado tono="error" densidad="interna">
           {estado.error}
-        </p>
+        </CajaDeEstado>
       )}
 
-      <button
-        type="submit"
-        disabled={pendiente}
-        className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendiente}>
         {pendiente ? "Guardando…" : "Guardar cambios"}
-      </button>
-    </form>
+      </Boton>
+    </Tarjeta>
   );
 }

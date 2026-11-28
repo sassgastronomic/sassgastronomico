@@ -57,7 +57,11 @@ const obtenerSeguimiento = cache(async (slug: string, codigo: string) => {
   return data;
 });
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+// `crema`, el fondo de la página. Va el hex y no `var(--color-crema)` porque
+// esto es metadata del documento, no CSS: el navegador lo lee del <meta> antes
+// de que exista una hoja de estilos. Es una de las dos excepciones a la regla 1
+// del doc (la otra son los colores del QR, que los consume una librería).
+export const viewport: Viewport = { themeColor: "#f2eadb" };
 
 export async function generateMetadata({
   params,
@@ -104,41 +108,61 @@ const TEXTO_ETAPA: Record<
   }),
 };
 
+/**
+ * La pastilla de estado, con el par sólido/suave del semántico que
+ * corresponde (sección 3 del doc). Densidad cliente: borde de 3px tinta,
+ * radio 0.
+ *
+ * El color nunca comunica solo: cada etapa lleva su título escrito y su
+ * icono, y los pasos de abajo dicen "(hecho)" / "(falta)" para el lector de
+ * pantalla.
+ *
+ * `barra` y `barraVacia` nunca usan transparencia —una chapa no tiene
+ * difuminados—: el paso cumplido y el que falta se distinguen con dos
+ * colores planos del mismo semántico.
+ */
 const ESTILO_ETAPA: Record<
   EtapaPedido,
   { tarjeta: string; icono: ReactNode; barra: string; barraVacia: string }
 > = {
   esperando: {
-    tarjeta: "bg-amber-50 text-amber-950 ring-1 ring-amber-200",
-    icono: <IconoReloj className="h-10 w-10 text-amber-600" />,
-    barra: "bg-amber-500",
-    barraVacia: "bg-amber-200",
+    tarjeta: "bg-aviso-suave text-aviso-texto",
+    icono: <IconoReloj className="h-10 w-10" />,
+    barra: "bg-aviso-texto",
+    barraVacia: "bg-aviso-solido",
   },
   preparando: {
-    tarjeta: "bg-sky-50 text-sky-950 ring-1 ring-sky-200",
-    icono: <IconoOlla className="h-10 w-10 text-sky-600" />,
-    barra: "bg-sky-600",
-    barraVacia: "bg-sky-200",
+    tarjeta: "bg-atencion-suave text-atencion-texto",
+    icono: <IconoOlla className="h-10 w-10" />,
+    barra: "bg-atencion-texto",
+    barraVacia: "bg-atencion-solido",
   },
+  // La única etapa que va en sólido: es la que el cliente está esperando.
   listo: {
-    tarjeta: "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20",
-    icono: <IconoListo className="h-10 w-10 text-white" />,
-    barra: "bg-white",
-    barraVacia: "bg-white/30",
+    tarjeta: "bg-exito-solido text-exito-texto-solido",
+    icono: <IconoListo className="h-10 w-10" />,
+    barra: "bg-exito-texto-solido",
+    barraVacia: "bg-exito-texto",
   },
   entregado: {
-    tarjeta: "bg-white text-neutral-900 ring-1 ring-neutral-200",
-    icono: <IconoBolsa className="h-10 w-10 text-emerald-600" />,
-    barra: "bg-emerald-600",
-    barraVacia: "bg-neutral-200",
+    tarjeta: "bg-papel text-tinta",
+    icono: <IconoBolsa className="h-10 w-10 text-exito-solido" />,
+    barra: "bg-exito-solido",
+    barraVacia: "bg-borde-suave",
   },
   cancelado: {
-    tarjeta: "bg-red-50 text-red-950 ring-1 ring-red-200",
-    icono: <IconoCancelado className="h-10 w-10 text-red-600" />,
+    tarjeta: "bg-error-suave text-error-texto",
+    icono: <IconoCancelado className="h-10 w-10" />,
     barra: "",
     barraVacia: "",
   },
 };
+
+// Densidad cliente (sección 2 del doc): borde de 3px tinta, radio 0 y sombra
+// dura en todo lo clickeable. Se repite en cada superficie de esta pantalla.
+const CHAPA = "rounded-chapa border-tinta borde-cliente";
+// Alto mínimo clickeable del cliente, token desde el paso 3.
+const CLICKEABLE = "min-h-[var(--alto-cliente)]";
 
 // Cuántos pasos de "Recibido → En preparación → Listo (o En camino) →
 // Retirado (o Entregado)" ya se cumplieron.
@@ -165,9 +189,12 @@ export default async function PaginaSeguimiento({
           Puede que el link esté incompleto, o que el pedido ya haya
           terminado.
         </p>
+        {/* El aviso que lo envuelve (aviso-publico.tsx) lo comparten la
+            landing y la pantalla de mesa, así que se repinta cuando les
+            toque: por ahora solo este botón está en densidad cliente. */}
         <Link
           href={`/${slug}`}
-          className="inline-flex rounded-full bg-neutral-900 px-6 py-3.5 font-semibold text-white active:bg-neutral-700"
+          className={`inline-flex items-center ${CLICKEABLE} ${CHAPA} bg-esmalte px-6 py-3.5 font-bold text-esmalte-texto uppercase shadow-chapa active:bg-esmalte-oscuro`}
         >
           Ver la carta del local
         </Link>
@@ -188,32 +215,41 @@ export default async function PaginaSeguimiento({
     : ["Recibido", "En preparación", "Listo", "Retirado"];
 
   return (
-    <div className="min-h-dvh flex-1 bg-neutral-50 font-sans text-neutral-900 scheme-light">
+    <div className="min-h-dvh flex-1 bg-crema font-texto text-tinta scheme-light">
       {/* Pedido cerrado (entregado o cancelado): el cliente ya lo vio acá,
           así que la landing deja de ofrecerle "Tu pedido #N". Con el pedido
           en curso no se toca nada; si se cierra mientras mira, aparece con
           el refresco automático y lo borra en ese momento. */}
       {terminado && <OlvidarPedidoGuardado slug={slug} codigo={codigo} />}
       <main className="mx-auto max-w-lg px-4 pt-8 pb-16">
-        <p className="text-base font-semibold text-neutral-500">
+        <p className="text-base font-medium text-tinta-suave">
           {pedido.comercio.nombre}
         </p>
-        <h1 className="mt-1 text-3xl font-black tracking-tight">
+        {/* Anton: el número del pedido es lo que el cliente busca en la
+            pantalla, y es el caso de uso del display (pocas palabras, en
+            mayúsculas, bien grande). */}
+        <h1 className="mt-1 font-display text-display-md uppercase">
           Pedido #{pedido.numero}
         </h1>
-        <p className="mt-1 text-base text-neutral-600">
+        <p className="mt-1 text-base text-tinta-suave">
           Hecho a las {hora}, a nombre de {pedido.cliente_nombre}
         </p>
 
         <section
           aria-live="polite"
-          className={`mt-6 rounded-3xl p-6 ${estilo.tarjeta}`}
+          className={`mt-6 p-6 ${CHAPA} ${estilo.tarjeta}`}
         >
           {estilo.icono}
-          <h2 className="mt-3 text-2xl leading-tight font-bold text-balance">
+          {/* Archivo 800 y no Anton: estos títulos llegan a seis palabras
+              ("El local está revisando tu pedido") y el display tiene tope
+              de cuatro. */}
+          <h2 className="mt-3 text-xl leading-tight font-extrabold text-balance">
             {texto.titulo}
           </h2>
-          <p className="mt-1 text-base text-pretty opacity-90">
+          {/* Sin `opacity-90`: la transparencia decorativa no entra en el
+              sistema, y acá además apagaba un texto que ya está sobre un
+              fondo de color. */}
+          <p className="mt-1 text-base font-medium text-pretty">
             {texto.detalle}
           </p>
 
@@ -223,15 +259,17 @@ export default async function PaginaSeguimiento({
                 const cumplido = indice < PASOS_CUMPLIDOS[etapa];
                 return (
                   <li key={paso} className="min-w-0">
+                    {/* `rounded-chapa`: radio 0, como el resto de la
+                        densidad cliente. Eran píldoras redondeadas. */}
                     <span
                       aria-hidden="true"
-                      className={`block h-1.5 rounded-full ${
+                      className={`block h-1.5 rounded-chapa ${
                         cumplido ? estilo.barra : estilo.barraVacia
                       }`}
                     />
                     <span
-                      className={`mt-2 block text-xs leading-tight sm:text-sm ${
-                        cumplido ? "font-semibold" : "opacity-60"
+                      className={`mt-2 block text-micro leading-tight uppercase sm:text-xs ${
+                        cumplido ? "font-extrabold" : "font-medium"
                       }`}
                     >
                       {paso}
@@ -253,32 +291,34 @@ export default async function PaginaSeguimiento({
             href={enlaceWhatsApp(whatsapp, mensajeConsultaPedido(pedido))}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl bg-green-600 px-6 py-5 text-lg font-bold text-white shadow-lg shadow-green-600/20 active:bg-green-700"
+            className={`mt-6 flex w-full items-center justify-center gap-3 ${CLICKEABLE} ${CHAPA} bg-exito-solido px-6 py-5 text-lg font-bold text-exito-texto-solido uppercase shadow-chapa active:bg-exito-texto`}
           >
             <IconoChat className="h-6 w-6 shrink-0" />
             Consultar por WhatsApp
           </a>
         )}
 
-        <section className="mt-6 rounded-2xl bg-white ring-1 ring-neutral-200">
-          <h2 className="px-5 pt-5 text-lg font-bold">Tu pedido</h2>
-          <ul className="mt-2 divide-y divide-neutral-100 px-5">
+        <section className={`mt-6 bg-papel ${CHAPA}`}>
+          <h2 className="px-5 pt-5 text-lg font-extrabold uppercase">
+            Tu pedido
+          </h2>
+          <ul className="mt-2 divide-y divide-borde-suave px-5">
             {pedido.items.map((item, indice) => (
               <li
                 key={`${item.nombre}-${indice}`}
                 className="flex items-start justify-between gap-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="text-base font-semibold">
+                  <p className="text-base font-bold">
                     {item.cantidad} × {item.nombre}
                   </p>
                   {item.categoria_nombre && (
-                    <p className="text-sm text-neutral-500">
+                    <p className="text-sm text-tinta-suave">
                       {item.categoria_nombre}
                     </p>
                   )}
                   {item.adicionales.length > 0 && (
-                    <p className="mt-0.5 text-sm text-neutral-600">
+                    <p className="mt-0.5 text-sm text-tinta-suave">
                       Con:{" "}
                       {item.adicionales
                         .map((adicional) => adicional.nombre)
@@ -286,12 +326,14 @@ export default async function PaginaSeguimiento({
                     </p>
                   )}
                   {item.nota && (
-                    <p className="mt-0.5 text-sm text-neutral-600 italic">
+                    <p className="mt-0.5 text-sm text-tinta-suave italic">
                       “{item.nota}”
                     </p>
                   )}
                 </div>
-                <p className="shrink-0 text-base font-semibold tabular-nums">
+                {/* Anton: los precios son uno de los usos del display. A
+                    17px, que es el mínimo que admite. */}
+                <p className="shrink-0 font-display text-lg tabular-nums">
                   {formatearPrecio(
                     subtotalLinea(
                       item.precio_unitario,
@@ -304,26 +346,30 @@ export default async function PaginaSeguimiento({
             ))}
           </ul>
 
-          <div className="mx-5 border-t border-neutral-200 py-4">
+          <div className="mx-5 border-t-2 border-tinta py-4">
             <div className="flex items-baseline justify-between gap-4">
-              <span className="text-lg font-bold">Total</span>
-              <span className="text-2xl font-black tabular-nums">
+              <span className="text-lg font-extrabold uppercase">Total</span>
+              <span className="font-display text-display-sm tabular-nums">
                 {formatearPrecio(total)}
               </span>
             </div>
             {esEnvio && (
-              <p className="mt-1 text-sm text-neutral-600">
+              <p className="mt-1 text-sm text-tinta-suave">
                 Más el envío, que arreglás con el local.
               </p>
             )}
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-tinta-suave">
               Documento no válido como factura.
             </p>
           </div>
 
-          <dl className="space-y-3 rounded-b-2xl bg-neutral-50 px-5 py-4 text-base">
+          {/* Franja de crema al pie de la tarjeta, separada con borde de
+              tinta: el radio es 0, así que ya no hace falta redondearla. */}
+          <dl className="space-y-3 border-t-2 border-tinta bg-crema px-5 py-4 text-base">
             <div>
-              <dt className="text-sm text-neutral-500">Entrega</dt>
+              <dt className="text-micro font-bold text-tinta-suave uppercase">
+                Entrega
+              </dt>
               <dd className="font-medium">
                 {esEnvio
                   ? `Envío a ${pedido.direccion ?? ""}`
@@ -332,7 +378,9 @@ export default async function PaginaSeguimiento({
             </div>
             {pedido.nota && (
               <div>
-                <dt className="text-sm text-neutral-500">Aclaración</dt>
+                <dt className="text-micro font-bold text-tinta-suave uppercase">
+                  Aclaración
+                </dt>
                 <dd className="font-medium">{pedido.nota}</dd>
               </div>
             )}
@@ -345,15 +393,16 @@ export default async function PaginaSeguimiento({
               href={enlaceWhatsApp(whatsapp, mensajeConsultaPedido(pedido))}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-neutral-900 shadow-sm ring-1 ring-neutral-200 active:bg-neutral-100"
+              className={`inline-flex items-center gap-2 ${CLICKEABLE} ${CHAPA} bg-papel px-5 py-3 font-bold uppercase shadow-chapa-sm active:bg-crema`}
             >
               <IconoChat className="h-5 w-5" />
               Escribirle al local
             </a>
           )}
+          {/* Variante `texto` del botón: sin fondo, sin borde y sin sombra. */}
           <Link
             href={`/${slug}`}
-            className="rounded-full px-5 py-3 font-semibold text-neutral-600 active:bg-neutral-100"
+            className={`flex items-center ${CLICKEABLE} rounded-chapa px-5 py-3 font-bold text-tinta-suave uppercase active:bg-papel`}
           >
             {terminado ? "Hacer otro pedido" : "Ver la carta del local"}
           </Link>

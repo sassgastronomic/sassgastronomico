@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { origenDelRequest } from "@/lib/landing/link";
 import { planPermiteSalon } from "@/lib/mesas/validacion";
@@ -114,13 +115,10 @@ export default async function PaginaMesas({
   if (resultado.error !== null) {
     return (
       <div className="space-y-6">
-        <h1 className="text-xl font-semibold text-neutral-900">Mesas</h1>
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <h1 className="text-lg font-extrabold">Mesas</h1>
+        <CajaDeEstado tono="error" densidad="interna">
           {resultado.error}
-        </p>
+        </CajaDeEstado>
       </div>
     );
   }
@@ -135,55 +133,49 @@ export default async function PaginaMesas({
   return (
     <div className="space-y-6">
       {zonaInactiva && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p className="rounded-interna border-aviso-texto borde-interna bg-aviso-suave px-4 py-3 text-sm text-aviso-texto">
           Esa mesa pertenece a una zona inactiva: activá la zona para poder
           editarla.
         </p>
       )}
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold text-neutral-900">Mesas</h1>
+        <h1 className="text-lg font-extrabold">Mesas</h1>
         <div className="flex gap-2">
-          <Link
-            href="/app/mesas/zonas"
-            className="rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
-          >
+          <Boton href="/app/mesas/zonas" densidad="interna" variante="secundario">
             Zonas
-          </Link>
-          <Link
-            href="/app/mesas/nuevo"
-            className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
+          </Boton>
+          <Boton href="/app/mesas/nuevo" densidad="interna">
             Crear mesas
-          </Link>
+          </Boton>
         </div>
       </div>
 
       {zonas.length === 0 && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Todavía no hay zonas cargadas. Creá una para poder cargar mesas.
-          </p>
-          <Link
-            href="/app/mesas/zonas/nuevo"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Crear zona
-          </Link>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          accion={
+            <Boton href="/app/mesas/zonas/nuevo" densidad="interna">
+              Crear zona
+            </Boton>
+          }
+        >
+          Todavía no hay zonas cargadas. Creá una para poder cargar mesas.
+        </CajaDeEstado>
       )}
 
       {zonas.length > 0 && !hayAlgunaMesa && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Todavía no hay mesas cargadas.
-          </p>
-          <Link
-            href="/app/mesas/nuevo"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Crear mesas
-          </Link>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          accion={
+            <Boton href="/app/mesas/nuevo" densidad="interna">
+              Crear mesas
+            </Boton>
+          }
+        >
+          Todavía no hay mesas cargadas.
+        </CajaDeEstado>
       )}
 
       {zonasVisibles.length > 0 && <ListadoMesas zonas={zonasVisibles} />}

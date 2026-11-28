@@ -144,11 +144,14 @@ export default async function PaginaSector({
 
   return (
     <div className="space-y-4 pb-8">
-      <h1 className="text-3xl font-black text-neutral-900">
+      {/* Densidad operativa: el display va solo acá, en el encabezado.
+          `text-display-md` (34px) es el nombre del sector, que son una o dos
+          palabras. */}
+      <h1 className="font-display text-display-md uppercase">
         {sector.nombre}
       </h1>
       {!sector.activo && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-base font-semibold text-amber-800">
+        <p className="rounded-chapa border-tinta bg-aviso-suave px-4 py-3 text-base font-bold borde-operativa text-aviso-texto">
           Este sector está inactivo. Puede tener pedidos pendientes de antes
           de apagarlo, pero no debería estar recibiendo pedidos nuevos.
         </p>

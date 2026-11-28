@@ -9,6 +9,57 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 
 export type CampoEditarMesa = "nombre" | "zona" | "activo";
 
+/**
+ * Borra una mesa de verdad, que es la excepción a la regla de oro 2 del
+ * proyecto ("no se borra, se desactiva"). Ver docs/SCHEMA.md.
+ *
+ * Toda la regla vive en `borrar_mesa` (supabase/migrations/): si la mesa
+ * tiene aunque sea una cuenta, abierta o cerrada, la función la rechaza con
+ * `P0001` y el mensaje que se muestra tal cual. Acá no se duplica la
+ * validación a propósito — la pantalla ya sabe si la mesa es borrable
+ * porque la página se lo pasó, y repetir el conteo en la Server Action
+ * daría dos lugares donde la regla puede quedar desactualizada.
+ *
+ * Los chequeos que **sí** van acá son los de siempre: contexto, rol y plan,
+ * para no llegar a la base con una llamada que ni corresponde intentar.
+ */
+export async function borrarMesa(id: string): Promise<{ error: string }> {
+  if (!id) {
+    return { error: "Falta la mesa a borrar." };
+  }
+
+  const contexto = await obtenerContextoComercio();
+  if (contexto.tipo !== "activo") {
+    redirect("/app");
+  }
+  if (contexto.rol !== "duenio") {
+    redirect("/app");
+  }
+  if (!planPermiteSalon(contexto.comercio.plan)) {
+    redirect("/app");
+  }
+
+  const supabase = await crearClienteServidor();
+
+  const { error } = await supabase.rpc("borrar_mesa", { p_id: id });
+
+  if (error) {
+    // `P0001` es el `raise exception` de la función: su mensaje está escrito
+    // para que lo lea el dueño, así que se muestra tal cual. Cualquier otro
+    // código es un problema de infraestructura y no se le cuenta.
+    return {
+      error:
+        error.code === "P0001"
+          ? error.message
+          : "No se pudo borrar la mesa. Probá de nuevo en un momento.",
+    };
+  }
+
+  revalidatePath("/app/mesas");
+  revalidatePath("/app/mesas/zonas");
+  redirect("/app/mesas");
+}
+
 export type EstadoEditarMesa = {
   error?: string;
   campo?: CampoEditarMesa;

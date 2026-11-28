@@ -60,6 +60,36 @@ const ETIQUETA_ESTADO: Record<EstadoItem, string> = {
   entregado: "Entregado",
 };
 
+/**
+ * El estado de un ítem, con el par suave del semántico que corresponde.
+ *
+ * En cocina el estado va como **palabra grande en mayúsculas** y no como
+ * icono: la pantalla se lee de pie, de reojo, a un metro y con las manos
+ * ocupadas, y ahí la palabra gana porque no hay que interpretarla (sección
+ * 2 del doc).
+ */
+const ESTILO_ESTADO: Record<EstadoItem, string> = {
+  pendiente: "bg-crema text-tinta-suave",
+  en_preparacion: "bg-aviso-suave text-aviso-texto",
+  listo: "bg-exito-suave text-exito-texto",
+  entregado: "bg-exito-solido text-exito-texto-solido",
+};
+
+// Densidad operativa (sección 2 del doc): borde de 2px tinta, radio 0.
+const CHAPA =
+  "rounded-chapa border-tinta borde-operativa";
+// Separadores internos de una tarjeta: el mismo ancho, color borde-suave.
+const CHAPA_SUAVE =
+  "rounded-chapa border-borde-suave borde-operativa";
+// Altos mínimos clickeables de la operativa, los dos como token desde el
+// paso 3: 52px todo lo clickeable y 58px el primario, que es el que se toca
+// con el pulgar sin mirar.
+const TOCABLE = "min-h-[var(--alto-operativa)]";
+const TOCABLE_PRIMARIO = "min-h-[var(--alto-primario)]";
+// La sombra dura, en operativa, va **solo** en el botón primario.
+const PRIMARIO = `${CHAPA} ${TOCABLE_PRIMARIO} bg-esmalte font-bold text-esmalte-texto shadow-chapa active:bg-esmalte-oscuro`;
+const SECUNDARIO = `${CHAPA} ${TOCABLE} bg-papel font-bold text-tinta active:bg-crema`;
+
 // Nunca "cambia" en el sentido de useSyncExternalStore (es una capacidad
 // del navegador, no un valor que varíe en caliente) — el único motivo de
 // usar este hook en vez de un simple useState es evitar leer `navigator`
@@ -297,9 +327,11 @@ export function PantallaSector({
       {cancelados.length > 0 && (
         <div
           role="alert"
-          className="sticky top-0 z-40 rounded-lg border-4 border-red-900 bg-red-600 p-4 text-white shadow-lg"
+          className={`sticky top-0 z-40 p-4 ${CHAPA} bg-error-solido text-error-texto-solido`}
         >
-          <p className="text-2xl font-black tracking-tight">
+          {/* Anton: tres palabras, en mayúsculas. Es el único título de esta
+              pantalla que pide display. */}
+          <p className="font-display text-display-sm uppercase">
             {cancelados.length === 1
               ? "Pedido cancelado"
               : `${cancelados.length} pedidos cancelados`}
@@ -311,14 +343,14 @@ export function PantallaSector({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-lg font-semibold text-red-50">
+          <p className="mt-2 text-base font-bold">
             {cancelados.length === 1 ? "No lo prepares" : "No los prepares"}. Si
             ya estaba hecho, avisale al mostrador.
           </p>
           <button
             type="button"
             onClick={() => setCancelados([])}
-            className="mt-3 min-h-14 w-full rounded-lg bg-white px-4 py-3 text-lg font-black text-red-700 active:bg-red-50"
+            className={`mt-3 w-full px-4 py-3 ${CHAPA} ${TOCABLE} bg-papel font-bold text-error-texto uppercase active:bg-crema`}
           >
             Entendido
           </button>
@@ -326,26 +358,33 @@ export function PantallaSector({
       )}
 
       {!conectado && (
-        <p className="rounded-lg border-2 border-amber-300 bg-amber-50 px-4 py-3 text-lg font-bold text-amber-800">
+        <p
+          className={`px-4 py-3 ${CHAPA} bg-aviso-suave text-base font-bold text-aviso-texto`}
+        >
           Reconectando…
         </p>
       )}
 
       {avisoNuevo && (
-        <p className="animate-pulse rounded-lg border-4 border-blue-500 bg-blue-50 px-4 py-3 text-center text-xl font-black text-blue-800">
+        <p
+          className={`animate-pulse px-4 py-3 text-center ${CHAPA} bg-atencion-solido text-xl font-extrabold text-atencion-texto-solido uppercase`}
+        >
           Pedido nuevo
         </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
+          {/* Las solapas son chapas: la elegida va en esmalte sólido, las
+              otras en papel. Sin sombra — en operativa la sombra dura es
+              exclusiva del botón primario. */}
           <button
             type="button"
             onClick={() => setSolapa("en_cocina")}
-            className={`rounded-full px-6 py-3 text-lg font-bold ${
+            className={`px-6 py-3 ${CHAPA} ${TOCABLE} font-bold uppercase ${
               solapa === "en_cocina"
-                ? "bg-neutral-900 text-white"
-                : "border-2 border-neutral-300 bg-white text-neutral-700"
+                ? "bg-esmalte text-esmalte-texto"
+                : "bg-papel text-tinta active:bg-crema"
             }`}
           >
             En cocina
@@ -353,10 +392,10 @@ export function PantallaSector({
           <button
             type="button"
             onClick={() => setSolapa("listos")}
-            className={`rounded-full px-6 py-3 text-lg font-bold ${
+            className={`px-6 py-3 ${CHAPA} ${TOCABLE} font-bold uppercase ${
               solapa === "listos"
-                ? "bg-neutral-900 text-white"
-                : "border-2 border-neutral-300 bg-white text-neutral-700"
+                ? "bg-esmalte text-esmalte-texto"
+                : "bg-papel text-tinta active:bg-crema"
             }`}
           >
             Listos
@@ -365,19 +404,19 @@ export function PantallaSector({
               mismo aspecto de solapa. */}
           <Link
             href={`/app/sector/${sectorId}/disponibilidad`}
-            className="rounded-full border-2 border-neutral-300 bg-white px-6 py-3 text-lg font-bold text-neutral-700 active:bg-neutral-100"
+            className={`flex items-center px-6 py-3 ${SECUNDARIO} uppercase`}
           >
             Disponibilidad
           </Link>
         </div>
 
         {wakeLockSoportado && (
-          <label className="flex items-center gap-2 text-lg font-medium text-neutral-700">
+          <label className="flex items-center gap-2 text-base font-bold text-tinta">
             <input
               type="checkbox"
               checked={wakeLockActivo}
               onChange={(evento) => setWakeLockActivo(evento.target.checked)}
-              className="h-7 w-7 rounded border-neutral-300"
+              className="h-7 w-7 rounded-chapa border-tinta accent-esmalte"
             />
             Pantalla siempre encendida
           </label>
@@ -385,7 +424,9 @@ export function PantallaSector({
       </div>
 
       {pedidosVisibles.length === 0 ? (
-        <p className="py-16 text-center text-2xl font-medium text-neutral-400">
+        /* Estado vacío (sección 4.3): borde punteado, fondo papel, centrado.
+           Es el patrón que el proyecto ya tenía bien y se conserva. */
+        <p className="rounded-chapa border-2 border-dashed border-borde-suave bg-papel px-6 py-16 text-center text-xl font-bold text-tinta-suave">
           {solapa === "en_cocina"
             ? "No hay pedidos pendientes."
             : "No hay ítems listos todavía."}
@@ -394,21 +435,26 @@ export function PantallaSector({
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {pedidosVisibles.map((pedido) => {
             const demorado = estaDemorado(pedido.inicio);
+            // El atraso se avisa por fondo **y** por la pastilla DEMORADO:
+            // el color nunca comunica solo. El borde es tinta en los dos
+            // casos, como toda chapa.
             return (
               <div
                 key={pedido.id}
-                className={`rounded-2xl border-4 p-5 ${
-                  demorado
-                    ? "border-red-500 bg-red-50"
-                    : "border-neutral-200 bg-white"
+                className={`p-5 ${CHAPA} ${
+                  demorado ? "bg-error-suave" : "bg-papel"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-5xl font-black text-neutral-900">
+                    {/* Anton: el número del pedido es lo que el cocinero
+                        busca de un metro de distancia. Es uno de los
+                        "números grandes" que el display sí lleva en la
+                        operativa. */}
+                    <p className="font-display text-display-lg">
                       #{pedido.numero ?? "—"}
                     </p>
-                    <p className="mt-1 text-sm font-bold tracking-wide text-neutral-500 uppercase">
+                    <p className="mt-1 text-sm font-bold text-tinta-suave uppercase">
                       {pedido.online
                         ? pedido.online.modalidad === "envio"
                           ? "Envío"
@@ -418,20 +464,22 @@ export function PantallaSector({
                           : "Para llevar"}
                     </p>
                     {(pedido.online?.cliente || pedido.mesaNombre) && (
-                      <p className="text-xl font-bold text-neutral-800">
+                      <p className="text-xl font-bold">
                         {pedido.online?.cliente || pedido.mesaNombre}
                       </p>
                     )}
                   </div>
                   <div className="text-right">
                     {demorado && (
-                      <p className="mb-1 inline-block rounded-full bg-red-600 px-3 py-1 text-sm font-black text-white">
-                        DEMORADO
+                      <p
+                        className={`mb-1 inline-block px-3 py-1 ${CHAPA} bg-error-solido text-sm font-extrabold text-error-texto-solido uppercase`}
+                      >
+                        Demorado
                       </p>
                     )}
                     <p
-                      className={`text-lg font-bold ${
-                        demorado ? "text-red-700" : "text-neutral-500"
+                      className={`text-base font-bold ${
+                        demorado ? "text-error-texto" : "text-tinta-suave"
                       }`}
                     >
                       {formatearTiempoAbierta(pedido.inicio)}
@@ -440,70 +488,69 @@ export function PantallaSector({
                 </div>
 
                 {pedido.online?.nota && (
-                  <p className="mt-3 rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-lg font-bold text-amber-900">
+                  <p
+                    className={`mt-3 px-3 py-2 ${CHAPA} bg-aviso-suave text-base font-bold text-aviso-texto`}
+                  >
                     Aclaración: {pedido.online.nota}
                   </p>
                 )}
 
                 <div className="mt-4 space-y-3">
                   {pedido.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-neutral-200 p-3"
-                    >
-                      <div className="flex items-start justify-between gap-3">
+                    <div key={item.id} className={`p-3 ${CHAPA_SUAVE}`}>
+                      {/* `flex-wrap`: la palabra del estado va grande, y
+                          "EN PREPARACIÓN" al lado de un nombre largo no
+                          entra en un celular. Que baje, no que se apriete. */}
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-xl font-bold text-neutral-900">
+                          <p className="text-xl font-bold">
                             {item.cantidad}× {item.nombre}
                           </p>
                           {item.categoriaNombre && (
-                            <p className="text-lg font-semibold text-neutral-500">
+                            <p className="text-base font-bold text-tinta-suave">
                               {item.categoriaNombre}
                             </p>
                           )}
                         </div>
                         <span
-                          className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${
-                            item.estado === "listo"
-                              ? "bg-green-100 text-green-800"
-                              : item.estado === "en_preparacion"
-                                ? "bg-amber-100 text-amber-800"
-                                : "bg-neutral-100 text-neutral-600"
-                          }`}
+                          className={`shrink-0 px-3 py-1 ${CHAPA} text-base font-extrabold uppercase ${ESTILO_ESTADO[item.estado]}`}
                         >
                           {ETIQUETA_ESTADO[item.estado]}
                         </span>
                       </div>
 
                       {item.adicionales.length > 0 && (
-                        <p className="mt-1 text-base text-neutral-600">
+                        <p className="mt-1 text-base text-tinta-suave">
                           {item.adicionales.join(", ")}
                         </p>
                       )}
 
                       {item.nota && (
-                        <p className="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-base font-bold text-amber-900">
+                        <p
+                          className={`mt-2 px-3 py-2 ${CHAPA} bg-aviso-suave text-base font-bold text-aviso-texto`}
+                        >
                           {item.nota}
                         </p>
                       )}
 
+                      {/* Sin flechas: en cocina va la palabra sola. */}
                       <div className="mt-3">
                         {item.estado === "listo" ? (
                           <button
                             type="button"
                             onClick={() => alRetrocederItem(item.id)}
-                            className="rounded-xl border-2 border-neutral-300 px-4 py-2.5 text-base font-bold text-neutral-700 active:bg-neutral-100"
+                            className={`px-4 py-2.5 ${SECUNDARIO} uppercase`}
                           >
-                            ← Volver a en preparación
+                            Volver a en preparación
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={() => alAvanzarItem(item.id)}
-                            className="rounded-xl bg-neutral-900 px-5 py-3 text-base font-bold text-white active:bg-neutral-700"
+                            className={`px-5 py-3 ${PRIMARIO} uppercase`}
                           >
                             {item.estado === "pendiente"
-                              ? "Empezar →"
+                              ? "Empezar"
                               : "Marcar listo"}
                           </button>
                         )}
@@ -516,7 +563,7 @@ export function PantallaSector({
                   <button
                     type="button"
                     onClick={() => alAvanzarPedido(pedido.id)}
-                    className="mt-4 w-full rounded-2xl bg-neutral-900 px-5 py-4 text-xl font-black text-white active:bg-neutral-700"
+                    className={`mt-4 w-full px-5 py-4 ${PRIMARIO} text-xl uppercase`}
                   >
                     Avanzar todo el pedido
                   </button>

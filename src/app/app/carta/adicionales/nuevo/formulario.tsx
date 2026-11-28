@@ -2,6 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { Tarjeta } from "@/components/tarjeta";
+
 import {
   crearAdicional,
   type CampoNuevoAdicional,
@@ -9,16 +14,6 @@ import {
 } from "./actions";
 
 const ESTADO_INICIAL: EstadoNuevoAdicional = {};
-
-const ESTILO_LABEL = "mb-1 block text-sm font-medium text-neutral-700";
-const ESTILO_INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-base outline-none focus:ring-1 sm:text-sm";
-
-function claseInput(conError: boolean): string {
-  return conError
-    ? `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`
-    : `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
 
 export function FormularioNuevoAdicional() {
   const [estado, accion, pendiente] = useActionState(
@@ -31,6 +26,9 @@ export function FormularioNuevoAdicional() {
     estado.valores?.precioExtra ?? "0",
   );
 
+  // Sin contador de intento: los dos campos son de texto y van controlados,
+  // así que sobreviven el reset por su cuenta. Ver "Trampa conocida: el reset
+  // del formulario" en docs/ARQUITECTURA.md.
   const refNombre = useRef<HTMLInputElement>(null);
   const refPrecio = useRef<HTMLInputElement>(null);
 
@@ -47,67 +45,49 @@ export function FormularioNuevoAdicional() {
   }, [estado]);
 
   return (
-    <form
+    <Tarjeta
+      as="form"
+      densidad="interna"
       action={accion}
-      className="max-w-xl space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
+      className="max-w-xl space-y-4"
     >
-      <div>
-        <label htmlFor="nombre" className={ESTILO_LABEL}>
-          Nombre
-        </label>
-        <input
-          ref={refNombre}
-          id="nombre"
-          name="nombre"
-          required
-          value={nombre}
-          onChange={(evento) => setNombre(evento.target.value)}
-          className={claseInput(estado.campo === "nombre")}
-        />
-        {estado.campo === "nombre" && (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        )}
-      </div>
+      <Campo
+        densidad="interna"
+        ref={refNombre}
+        id="nombre"
+        name="nombre"
+        etiqueta="Nombre"
+        required
+        value={nombre}
+        onChange={(evento) => setNombre(evento.target.value)}
+        error={estado.campo === "nombre" ? estado.error : undefined}
+      />
 
-      <div>
-        <label htmlFor="precio_extra" className={ESTILO_LABEL}>
-          Precio extra
-        </label>
-        <input
-          ref={refPrecio}
-          id="precio_extra"
-          name="precio_extra"
-          type="number"
-          min={0}
-          step="0.01"
-          required
-          value={precioExtra}
-          onChange={(evento) => setPrecioExtra(evento.target.value)}
-          className={claseInput(estado.campo === "precio_extra")}
-        />
-        {estado.campo === "precio_extra" ? (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        ) : (
-          <p className="mt-1 text-xs text-neutral-500">0 si es gratis.</p>
-        )}
-      </div>
+      <Campo
+        densidad="interna"
+        ref={refPrecio}
+        id="precio_extra"
+        name="precio_extra"
+        etiqueta="Precio extra"
+        type="number"
+        min={0}
+        step="0.01"
+        required
+        value={precioExtra}
+        onChange={(evento) => setPrecioExtra(evento.target.value)}
+        ayuda="0 si es gratis."
+        error={estado.campo === "precio_extra" ? estado.error : undefined}
+      />
 
       {estado.error && !estado.campo && (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
+        <CajaDeEstado tono="error" densidad="interna">
           {estado.error}
-        </p>
+        </CajaDeEstado>
       )}
 
-      <button
-        type="submit"
-        disabled={pendiente}
-        className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendiente}>
         {pendiente ? "Creando…" : "Crear adicional"}
-      </button>
-    </form>
+      </Boton>
+    </Tarjeta>
   );
 }

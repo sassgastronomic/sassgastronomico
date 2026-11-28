@@ -65,13 +65,11 @@ export default async function PaginaEditarUsuario({
     <div className="space-y-6">
       <Link
         href="/app/usuarios"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Usuarios
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
-        {miembro.perfiles.nombre}
-      </h1>
+      <h1 className="text-lg font-extrabold">{miembro.perfiles.nombre}</h1>
       <FormularioEditarUsuario
         miembro={{
           id: miembro.id,

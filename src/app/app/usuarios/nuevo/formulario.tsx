@@ -1,8 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { GrupoOpciones, Opcion } from "@/components/opcion";
+import { Tarjeta } from "@/components/tarjeta";
 import type { RolAsignable } from "@/lib/usuarios/validacion";
 
 import {
@@ -15,28 +19,11 @@ type SectorOpcion = { id: string; nombre: string };
 
 const ESTADO_INICIAL: EstadoNuevoUsuario = {};
 
-const ESTILO_LABEL = "mb-1 block text-sm font-medium text-neutral-700";
-const ESTILO_INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-base outline-none focus:ring-1 sm:text-sm";
-const ESTILO_BOTON_LINK =
-  "text-xs font-medium text-neutral-600 underline-offset-2 hover:text-neutral-900 hover:underline focus:underline";
-
-function claseInput(conError: boolean): string {
-  return conError
-    ? `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`
-    : `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
-
-function claseUsuario(conError: boolean, deshabilitado: boolean): string {
-  if (conError) {
-    return `${ESTILO_INPUT_BASE} border-red-400 bg-white text-neutral-900 focus:border-red-500 focus:ring-red-500`;
-  }
-  if (deshabilitado) {
-    return `${ESTILO_INPUT_BASE} cursor-not-allowed border-neutral-300 bg-neutral-100 text-neutral-500`;
-  }
-  return `${ESTILO_INPUT_BASE} border-neutral-300 bg-white text-neutral-900 focus:border-neutral-900 focus:ring-neutral-900`;
-}
-
+// La etiqueta y el campo los pone `Campo` (src/components/campo.tsx): acá
+// estaban las copias 1 y 2 de las 16 de `ESTILO_LABEL` y `ESTILO_INPUT_BASE`,
+// más dos funciones que armaban el borde de error a mano. En el paso 6 se fue
+// también el `ESTILO_LABEL` que sobrevivía para los dos `<p>` con pinta de
+// etiqueta: ahora son `<legend>` de verdad, dentro de `GrupoOpciones`.
 const ETIQUETA_ROL: Record<RolAsignable, string> = {
   mostrador: "Mostrador",
   mozo: "Mozo",
@@ -92,7 +79,22 @@ export function FormularioNuevoUsuario({
   const refUsuario = useRef<HTMLInputElement>(null);
   const refPassword = useRef<HTMLInputElement>(null);
   const refRol = useRef<HTMLSelectElement>(null);
-  const refSectores = useRef<HTMLDivElement>(null);
+  const refSectores = useRef<HTMLFieldSetElement>(null);
+
+  // Número de intento, para remontar el `<select>` de rol en cada envío.
+  // `useActionState` devuelve un `estado` nuevo por intento, así que alcanza
+  // con contar cuántas veces cambió — es el patrón de estado derivado de
+  // props que ya usa src/app/[slug]/carta/usar-carrito.ts. No va en la
+  // Server Action porque es un dato de presentación, no del dominio.
+  //
+  // Por qué hace falta: ver el comentario del `<select>` más abajo, y
+  // "Trampa conocida: el reset del formulario" en docs/ARQUITECTURA.md.
+  const [intento, setIntento] = useState(0);
+  const [estadoPrevio, setEstadoPrevio] = useState(estado);
+  if (estadoPrevio !== estado) {
+    setEstadoPrevio(estado);
+    setIntento((numero) => numero + 1);
+  }
 
   const usuarioEditable = usuarioHabilitado || estado.campo === "usuario";
 
@@ -161,243 +163,265 @@ export function FormularioNuevoUsuario({
   // error de doble clic.
   if (estado.creado) {
     return (
-      <div className="max-w-xl space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <p className="text-sm font-semibold text-neutral-900">
-          Usuario creado
-        </p>
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <Tarjeta densidad="interna" className="max-w-xl space-y-4">
+        <p className="text-lg font-extrabold">Usuario creado</p>
+        <div className="rounded-interna border-aviso-texto borde-interna bg-aviso-suave px-4 py-3 text-sm text-aviso-texto">
           <p className="mb-1">
             Usuario:{" "}
-            <span className="font-mono font-medium">
+            <span className="font-codigo font-medium">
               {estado.creado.usuario}
             </span>
           </p>
           <p>
             Contraseña:{" "}
-            <span className="select-all font-mono text-base tracking-wide">
+            <span className="font-codigo text-campo tracking-wide select-all">
               {estado.creado.passwordGenerada}
             </span>
           </p>
-          <p className="mt-2 text-xs text-amber-700">
+          <p className="mt-2 text-xs">
             Copiala ahora y pasásela al empleado: no se vuelve a mostrar.
           </p>
         </div>
-        <Link
-          href="/app/usuarios"
-          className="inline-block rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-        >
+        <Boton href="/app/usuarios" densidad="interna">
           Volver al listado
-        </Link>
-      </div>
+        </Boton>
+      </Tarjeta>
     );
   }
 
   return (
-    <form
+    <Tarjeta
+      as="form"
+      densidad="interna"
       action={accion}
-      className="max-w-xl space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
+      className="max-w-xl space-y-4"
     >
-      <div>
-        <label htmlFor="nombre" className={ESTILO_LABEL}>
-          Nombre
-        </label>
-        <input
-          ref={refNombre}
-          id="nombre"
-          name="nombre"
-          required
-          value={nombre}
-          onChange={(evento) => alCambiarNombre(evento.target.value)}
-          className={claseInput(estado.campo === "nombre")}
-        />
-        {estado.campo === "nombre" && (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        )}
-      </div>
+      <Campo
+        densidad="interna"
+        ref={refNombre}
+        id="nombre"
+        name="nombre"
+        etiqueta="Nombre"
+        required
+        value={nombre}
+        onChange={(evento) => alCambiarNombre(evento.target.value)}
+        error={estado.campo === "nombre" ? estado.error : undefined}
+      />
 
       <div>
-        <div className="mb-1 flex items-center justify-between">
-          <label htmlFor="usuario" className="block text-sm font-medium text-neutral-700">
-            Nombre de usuario
-          </label>
-          {!usuarioEditable ? (
-            <button type="button" onClick={habilitarUsuario} className={ESTILO_BOTON_LINK}>
-              Editar
-            </button>
-          ) : (
-            <button type="button" onClick={volverAGenerarUsuario} className={ESTILO_BOTON_LINK}>
-              Volver a generar
-            </button>
-          )}
-        </div>
-
         {/* El input visible puede estar disabled, y un input disabled no
             viaja en el FormData nativo. El valor real siempre se manda por
             este campo oculto, ligado al mismo estado. */}
         <input type="hidden" name="usuario" value={usuario} />
-        <input
+        <Campo
+          densidad="interna"
           ref={refUsuario}
           id="usuario"
+          etiqueta="Nombre de usuario"
           disabled={!usuarioEditable}
           value={usuario}
           onChange={(evento) => alCambiarUsuario(evento.target.value)}
-          className={claseUsuario(estado.campo === "usuario", !usuarioEditable)}
-        />
-        {estado.campo === "usuario" ? (
-          <>
-            <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            {estado.sugerenciaUsuario && (
-              <button
+          error={estado.campo === "usuario" ? estado.error : undefined}
+          ayuda={
+            estado.campo === "usuario"
+              ? undefined
+              : "Con esto entra al sistema, sin email. Solo minúsculas, números, puntos y guiones bajos. No se puede cambiar después."
+          }
+          accionEtiqueta={
+            !usuarioEditable ? (
+              <Boton
+                densidad="interna"
+                variante="texto"
                 type="button"
-                onClick={() => usarSugerencia(estado.sugerenciaUsuario!)}
-                className={`mt-1 ${ESTILO_BOTON_LINK}`}
+                onClick={habilitarUsuario}
               >
-                Usar &quot;{estado.sugerenciaUsuario}&quot; en su lugar
-              </button>
-            )}
-          </>
-        ) : (
-          <p className="mt-1 text-xs text-neutral-500">
-            Con esto entra al sistema, sin email. Solo minúsculas, números,
-            puntos y guiones bajos. No se puede cambiar después.
-          </p>
+                Editar
+              </Boton>
+            ) : (
+              <Boton
+                densidad="interna"
+                variante="texto"
+                type="button"
+                onClick={volverAGenerarUsuario}
+              >
+                Volver a generar
+              </Boton>
+            )
+          }
+        />
+        {estado.campo === "usuario" && estado.sugerenciaUsuario && (
+          <Boton
+            densidad="interna"
+            variante="texto"
+            type="button"
+            onClick={() => usarSugerencia(estado.sugerenciaUsuario!)}
+          >
+            Usar &quot;{estado.sugerenciaUsuario}&quot; en su lugar
+          </Boton>
         )}
       </div>
 
+      {/* Los radios y los checkboxes van con `defaultChecked` y no con
+          `checked`, y eso es todo lo que hace falta: la guarda de React es
+          `null == checked`, así que un campo sin controlar recibe
+          `defaultChecked` en **cada** render y el `form.reset()` de cada
+          envío lo devuelve al valor que el estado tiene ahora. Un campo
+          controlado no lo recibe nunca y vuelve al que pintó el servidor.
+          Ninguno de los dos necesita remontarse, al revés del `<select>`. */}
       <div>
-        <p className={ESTILO_LABEL}>Contraseña</p>
-        <div className="flex flex-wrap gap-4 text-sm text-neutral-700">
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="modo_password"
-              value="generar"
-              checked={modoPassword === "generar"}
-              onChange={() => setModoPassword("generar")}
-              className="h-4 w-4 border-neutral-300"
-            />
+        <GrupoOpciones
+          densidad="interna"
+          etiqueta="Contraseña"
+          className="flex flex-col gap-1"
+        >
+          <Opcion
+            tipo="radio"
+            densidad="interna"
+            name="modo_password"
+            value="generar"
+            defaultChecked={modoPassword === "generar"}
+            onChange={() => setModoPassword("generar")}
+          >
             Generarla automáticamente
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="modo_password"
-              value="manual"
-              checked={modoPassword === "manual"}
-              onChange={() => setModoPassword("manual")}
-              className="h-4 w-4 border-neutral-300"
-            />
+          </Opcion>
+          <Opcion
+            tipo="radio"
+            densidad="interna"
+            name="modo_password"
+            value="manual"
+            defaultChecked={modoPassword === "manual"}
+            onChange={() => setModoPassword("manual")}
+          >
             Escribirla yo
-          </label>
-        </div>
+          </Opcion>
+        </GrupoOpciones>
 
+        {/* La aclaración queda afuera del `<fieldset>`: no es la etiqueta
+            del grupo ni de una opción, es la consecuencia de lo elegido, y
+            el bloque cambia entero según el modo. */}
         {modoPassword === "generar" ? (
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-tinta-suave">
             Se muestra una sola vez después de crear el usuario.
           </p>
         ) : (
-          <div className="mt-2">
-            <input
-              ref={refPassword}
-              id="password"
-              name="password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(evento) => setPassword(evento.target.value)}
-              className={claseInput(estado.campo === "password")}
-            />
-            {estado.campo === "password" ? (
-              <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-            ) : (
-              <p className="mt-1 text-xs text-neutral-500">
-                Al menos 6 caracteres.
-              </p>
-            )}
-          </div>
+          <Campo
+            densidad="interna"
+            className="mt-2"
+            ref={refPassword}
+            id="password"
+            name="password"
+            etiqueta="Contraseña"
+            etiquetaOculta
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={(evento) => setPassword(evento.target.value)}
+            error={estado.campo === "password" ? estado.error : undefined}
+            ayuda={
+              estado.campo === "password" ? undefined : "Al menos 6 caracteres."
+            }
+          />
         )}
       </div>
 
       <div>
-        <label htmlFor="rol" className={ESTILO_LABEL}>
-          Rol
-        </label>
-        <select
+        {/* Sin controlar (`defaultValue`, no `value`) y **con `key`**, que es
+            el único campo del formulario que necesita las dos cosas.
+
+            React pide un `form.reset()` en cada envío de un `<form
+            action={...}>`, antes incluso de correr la acción, y el reset
+            devuelve cada campo a su atributo por defecto. Para un `<select>`
+            React no mantiene ese atributo al día en ningún caso:
+            `updateOptions` solo escribe `defaultSelected` cuando el select va
+            sin controlar, y solo al montar. Así que controlado vuelve al valor
+            que pintó el servidor, y sin controlar vuelve al `defaultValue` del
+            montaje — ninguno de los dos es lo que la persona eligió.
+
+            De ahí el `key`: al cambiar el intento el select se remonta con el
+            valor que devolvió la acción, que es lo que se había elegido. Va
+            sobre el select solo y no sobre el formulario, para no remontar los
+            campos de texto, que no lo necesitan (de esos React sí mantiene
+            `defaultValue` al día) y perderían el foco y el cursor.
+
+            El `onChange` alimenta el estado que decide si se muestran los
+            sectores; el valor que viaja lo lee el `FormData` del DOM.
+
+            Ver "Trampa conocida: el reset del formulario" en
+            docs/ARQUITECTURA.md. */}
+        <Campo
+          as="select"
+          densidad="interna"
+          key={`rol-${intento}`}
           ref={refRol}
           id="rol"
           name="rol"
-          value={rol}
+          etiqueta="Rol"
+          defaultValue={estado.valores?.rol ?? rol}
           onChange={(evento) => setRol(evento.target.value)}
-          className={claseInput(estado.campo === "rol")}
+          error={estado.campo === "rol" ? estado.error : undefined}
         >
           {(Object.keys(ETIQUETA_ROL) as RolAsignable[]).map((valor) => (
-            <option key={valor} value={valor} disabled={valor === "mozo" && !permiteMozo}>
+            <option
+              key={valor}
+              value={valor}
+              disabled={valor === "mozo" && !permiteMozo}
+            >
               {ETIQUETA_ROL[valor]}
-              {valor === "mozo" && !permiteMozo ? " (necesita plan salón o completo)" : ""}
+              {valor === "mozo" && !permiteMozo
+                ? " (necesita plan salón o completo)"
+                : ""}
             </option>
           ))}
-        </select>
-        {estado.campo === "rol" && (
-          <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-        )}
+        </Campo>
       </div>
 
       {rol === "sector" && (
-        <div>
-          <p className={ESTILO_LABEL}>Sectores</p>
+        <GrupoOpciones
+          densidad="interna"
+          etiqueta="Sectores"
+          // El foco del error aterriza en el grupo y no en el primer
+          // checkbox: el mensaje habla de la elección entera ("elegí al
+          // menos uno"), no de una opción suelta.
+          ref={refSectores}
+          tabIndex={-1}
+          error={estado.campo === "sectores" ? estado.error : undefined}
+        >
           {sectores.length === 0 ? (
-            <p className="text-sm text-neutral-500">
+            <p className="mt-1 text-sm text-tinta-suave">
               No hay sectores activos para asignar.
             </p>
           ) : (
-            <div
-              ref={refSectores}
-              tabIndex={-1}
-              className="space-y-1 rounded-md border border-neutral-200 p-3"
-            >
+            <div className="mt-1 space-y-1 rounded-interna border-borde-suave borde-interna p-3">
               {sectores.map((sector) => (
-                <label
+                <Opcion
                   key={sector.id}
-                  className="flex items-center gap-2 text-sm text-neutral-700"
+                  tipo="checkbox"
+                  densidad="interna"
+                  name="sector_id"
+                  value={sector.id}
+                  defaultChecked={sectorIds.includes(sector.id)}
+                  onChange={(evento) =>
+                    alternarSector(sector.id, evento.target.checked)
+                  }
                 >
-                  <input
-                    type="checkbox"
-                    name="sector_id"
-                    value={sector.id}
-                    checked={sectorIds.includes(sector.id)}
-                    onChange={(evento) =>
-                      alternarSector(sector.id, evento.target.checked)
-                    }
-                    className="h-4 w-4 rounded border-neutral-300"
-                  />
                   {sector.nombre}
-                </label>
+                </Opcion>
               ))}
             </div>
           )}
-          {estado.campo === "sectores" && (
-            <p className="mt-1 text-xs text-red-600">{estado.error}</p>
-          )}
-        </div>
+        </GrupoOpciones>
       )}
 
       {estado.error && !estado.campo && (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
+        <CajaDeEstado tono="error" densidad="interna">
           {estado.error}
-        </p>
+        </CajaDeEstado>
       )}
 
-      <button
-        type="submit"
-        disabled={pendiente}
-        className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Boton densidad="interna" ancho="lleno" type="submit" cargando={pendiente}>
         {pendiente ? "Creando…" : "Crear usuario"}
-      </button>
-    </form>
+      </Boton>
+    </Tarjeta>
   );
 }
