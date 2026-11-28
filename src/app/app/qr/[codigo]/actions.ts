@@ -79,5 +79,9 @@ export async function cargarBorradorEnMesa(
   // `push` y no `replace` a propósito: si el mozo toca "atrás" vuelve a
   // esta pantalla, que ahora le dice "ya lo cargaste, es la ronda #N" —
   // justo lo que necesita saber si dudó de si el toque entró.
-  redirect(`/app/salon/${mesaId}`);
+  //
+  // `?cargada=` hace que el detalle de la mesa destaque la ronda nueva y
+  // la traiga a la vista, igual que cuando el mozo carga un pedido a mano
+  // (ver src/app/app/salon/[id]/tarjeta-ronda.tsx).
+  redirect(`/app/salon/${mesaId}?cargada=${data.numero}`);
 }

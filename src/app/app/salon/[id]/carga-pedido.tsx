@@ -125,10 +125,14 @@ function FilaResultadoBusqueda({
  * apuntar con precisión.
  */
 export function CargaPedido({
+  mesaId,
   cuentaId,
   categorias,
   accesosRapidos,
 }: {
+  // Para volver al detalle de esta misma mesa con la ronda recién cargada
+  // marcada en la URL — ver `confirmar()` más abajo.
+  mesaId: string;
   cuentaId: string;
   categorias: CategoriaPicker[];
   accesosRapidos: ProductoPicker[];
@@ -304,7 +308,29 @@ export function CargaPedido({
       if (resultado.ok) {
         setCarrito([]);
         setCarritoAbierto(false);
-        router.refresh();
+        // La búsqueda queda limpia: si el mozo vuelve a subir, encuentra la
+        // carta como la deja siempre, no los resultados de lo último que
+        // tipeó.
+        setBusqueda("");
+
+        // Acá estaba `router.refresh()`, y con eso la hoja del carrito se
+        // cerraba dejando al mozo en la lista de productos: la misma
+        // pantalla de antes, sin ninguna señal de que el pedido entró, y
+        // con la lista de rondas más abajo, fuera de la vista.
+        //
+        // Ahora se navega al detalle de esta misma mesa con el número de la
+        // ronda en la URL. Eso hace dos cosas de una: trae las rondas
+        // frescas del servidor (es una navegación, no hace falta el
+        // refresh) y le dice a la página cuál destacar, que es la que se
+        // trae sola al centro de la pantalla (ver ./tarjeta-ronda.tsx).
+        //
+        // `replace` y no `push`: "atrás" tiene que seguir llevando al
+        // listado de mesas, no a esta pantalla sin el parámetro.
+        // `scroll: false` porque el salto a la vista lo maneja la tarjeta;
+        // sin esto, Next primero manda la pantalla al principio.
+        router.replace(`/app/salon/${mesaId}?cargada=${resultado.numero}`, {
+          scroll: false,
+        });
       } else {
         setError(resultado.error);
       }

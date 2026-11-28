@@ -15,6 +15,7 @@ import { ActualizarEnVivo } from "../actualizar-en-vivo";
 import { marcarEntregado, marcarTodoEntregado } from "./actions";
 import { BotonEnvio } from "./boton-envio";
 import { CerrarCuenta } from "./cerrar-cuenta";
+import { TarjetaRonda } from "./tarjeta-ronda";
 import {
   CargaPedido,
   type CategoriaPicker,
@@ -245,8 +246,9 @@ async function obtenerRondas(
 
 export default async function PaginaSalonMesa({
   params,
+  searchParams,
 }: PageProps<"/app/salon/[id]">) {
-  const { id } = await params;
+  const [{ id }, parametros] = await Promise.all([params, searchParams]);
 
   // Autorización propia, sin depender del menú: dueño o mozo, con plan que
   // incluya salón.
@@ -300,6 +302,14 @@ export default async function PaginaSalonMesa({
     contexto.comercio.id,
     categorias,
   );
+
+  // La ronda que el mozo acaba de cargar, para destacarla y traerla a la
+  // vista (./carga-pedido.tsx la pone acá al confirmar). Es el número del
+  // pedido, no un id: es lo que devuelve `crear_pedido_mozo` y lo que la
+  // tarjeta muestra como "Ronda #N".
+  const cargada = typeof parametros.cargada === "string" ? parametros.cargada : null;
+  const rondaDestacada =
+    cargada !== null && /^\d+$/.test(cargada) ? Number(cargada) : null;
 
   // Lo que cocina ya terminó, de la ronda más vieja a la más nueva: lo que
   // espera hace más tiempo se lleva primero.
@@ -426,6 +436,7 @@ export default async function PaginaSalonMesa({
           fallar. */}
       {cajaAbierta ? (
         <CargaPedido
+          mesaId={mesa.id}
           cuentaId={cuenta.id}
           categorias={categorias}
           accesosRapidos={accesosRapidos}
@@ -458,9 +469,11 @@ export default async function PaginaSalonMesa({
             Rondas de esta mesa
           </h2>
           {rondas.map((ronda) => (
-            <div
+            <TarjetaRonda
               key={ronda.id}
-              className="rounded-2xl border border-neutral-200 bg-white p-4"
+              destacada={
+                ronda.numero !== null && ronda.numero === rondaDestacada
+              }
             >
               <div className="flex items-center justify-between">
                 <p className="text-base font-bold text-neutral-900">
@@ -508,7 +521,7 @@ export default async function PaginaSalonMesa({
                   </div>
                 ))}
               </div>
-            </div>
+            </TarjetaRonda>
           ))}
         </div>
       )}

@@ -176,8 +176,10 @@ export type ResultadoConfirmarPedido =
  *
  * No hay `revalidatePath` acá: esta ruta depende de la sesión (cookies) en
  * cada request, así que Next.js nunca la sirve desde el Full Route Cache
- * — alcanza con que el cliente pida `router.refresh()` después de un
- * resultado exitoso para traer la ronda nueva.
+ * — alcanza con que el cliente navegue de vuelta al detalle de la mesa
+ * después de un resultado exitoso para traer la ronda nueva. Por eso
+ * devuelve `numero`: con él la pantalla sabe cuál es la ronda recién
+ * cargada y la destaca (ver ./carga-pedido.tsx y ./tarjeta-ronda.tsx).
  *
  * Toda la validación real (rol, cuenta abierta, disponibilidad de cada
  * producto) vive en `crear_pedido_mozo` (ver supabase/migrations/), en una
