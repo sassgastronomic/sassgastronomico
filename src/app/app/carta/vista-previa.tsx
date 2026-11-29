@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Boton } from "@/components/boton";
 import { Opcion } from "@/components/opcion";
 import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 
 export type ProductoPreview = {
   id: string;
@@ -114,9 +115,11 @@ export function VistaPreviaCarta({
         </div>
       </div>
 
-      <div
+      <Tarjeta
+        densidad="interna"
+        relleno="sin"
         ref={refLista}
-        className="divide-y divide-borde-suave rounded-interna border-borde-suave borde-interna bg-papel"
+        className="divide-y divide-borde-suave"
       >
         {categoriasVisibles.map((categoria) => {
           const productosVisibles = categoria.productos.filter(
@@ -220,7 +223,7 @@ export function VistaPreviaCarta({
             </details>
           );
         })}
-      </div>
+      </Tarjeta>
     </div>
   );
 }

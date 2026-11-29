@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { formatearJornada } from "@/lib/caja/caja";
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteTakeAway } from "@/lib/comercios/validacion";
 import { linkSeguimiento, origenDelRequest } from "@/lib/landing/link";
@@ -161,8 +163,10 @@ export default async function PaginaPedidos({
   if (!planPermiteTakeAway(contexto.comercio.plan)) {
     return (
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-neutral-900">Pedidos online</h1>
-        <p className="text-base text-neutral-500">
+        <h1 className="font-display text-display-sm uppercase">
+          Pedidos online
+        </h1>
+        <p className="text-base font-bold text-tinta-suave">
           El plan de este comercio no incluye pedidos online.
         </p>
       </div>
@@ -206,40 +210,43 @@ function AvisoCaja({
 }) {
   if (!abierta) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3">
-        <p className="text-base font-semibold text-amber-950">
-          La caja está cerrada: no entran pedidos online.
-        </p>
-        <Link
-          href="/app/caja"
-          className="rounded-xl bg-green-600 px-4 py-2.5 text-base font-bold text-white active:bg-green-700"
-        >
-          Abrir la caja
-        </Link>
-      </div>
+      <CajaDeEstado
+        tono="aviso"
+        densidad="operativa"
+        accion={
+          <Boton href="/app/caja" densidad="operativa">
+            Abrir la caja
+          </Boton>
+        }
+      >
+        La caja está cerrada: no entran pedidos online.
+      </CajaDeEstado>
     );
   }
   if (abierta !== jornadaHoy) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-red-300 bg-red-50 px-4 py-3">
-        <p className="text-base font-semibold text-red-900">
-          Quedó abierta la caja de la jornada {formatearJornada(abierta)}:
-          cerrala antes de empezar la de hoy.
-        </p>
-        <Link
-          href="/app/caja"
-          className="rounded-xl bg-neutral-900 px-4 py-2.5 text-base font-bold text-white active:bg-neutral-700"
-        >
-          Ir a la caja
-        </Link>
-      </div>
+      <CajaDeEstado
+        tono="error"
+        densidad="operativa"
+        accion={
+          <Boton href="/app/caja" densidad="operativa">
+            Ir a la caja
+          </Boton>
+        }
+      >
+        Quedó abierta la caja de la jornada {formatearJornada(abierta)}:
+        cerrala antes de empezar la de hoy.
+      </CajaDeEstado>
     );
   }
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-sm text-neutral-500">
-      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-500" />
+    <p className="flex flex-wrap items-center gap-x-2 text-sm text-tinta-suave">
+      {/* Cuadrado y no redondo: un punto no comunica nada por ser redondo, y
+          el canto recto es la regla (sección 3). La palabra al lado es la que
+          dice qué pasa. */}
+      <span aria-hidden="true" className="h-2 w-2 bg-exito-solido" />
       Caja abierta · jornada {formatearJornada(abierta)} ·
-      <Link href="/app/caja" className="font-semibold text-neutral-700 underline">
+      <Link href="/app/caja" className="font-bold text-tinta underline">
         Ver caja
       </Link>
     </p>

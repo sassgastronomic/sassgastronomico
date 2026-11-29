@@ -1,20 +1,13 @@
 import type { ComponentProps, ReactNode } from "react";
 
 /**
- * La superficie que envuelve a un bloque de contenido.
+ * La superficie que envuelve a un bloque de contenido (docs/DISENO.md, 4.7).
  *
- * **Este componente no está en el doc, y es el hallazgo del paso 7.** Al
- * reemplazar `estilos-interna.ts` por los componentes, seis de las siete
- * constantes encontraron dueño (`Boton` se llevó tres, `CajaDeEstado` dos,
- * `Pastilla` una). La séptima, `TARJETA_INTERNA`, no: ninguno de los cinco
- * componentes de la sección 4 es una superficie, y esa cadena estaba en 20
- * lugares de 17 archivos.
- *
- * Se construyó igual en vez de dejar las cinco clases escritas en cada
- * formulario por una razón de orden, no de estilo: el paso 7 existe para que
- * cada pantalla se abra una sola vez. Escribir la cadena a mano hoy obliga a
- * volver a abrir esos 17 archivos el día que la superficie se decida, que es
- * exactamente lo que este paso vino a evitar.
+ * Apareció en el paso 7 como la séptima de las siete cadenas de
+ * `estilos-interna.ts`, la única que no encontró dueño entre los componentes
+ * de la sección 4 porque ninguno de los seis es una superficie. Quedó
+ * ratificada en el paso 9, y ahí se llevó también el caso que había quedado
+ * abierto: la superficie de una tabla o de una lista.
  *
  * Sin `"use client"`: no tiene estado ni hooks.
  */
@@ -28,18 +21,39 @@ type Densidad = "cliente" | "operativa" | "interna";
  *
  * Cliente y operativa llevan la sombra dura (en cliente va en todo, en
  * operativa la superficie es el contenedor de la pantalla y también la
- * lleva); interna nunca. El padding acompaña: más aire donde la letra es más
- * grande.
+ * lleva); interna nunca.
  */
 const DENSIDAD: Record<Densidad, string> = {
-  cliente: "rounded-chapa borde-cliente border-tinta bg-papel p-5 shadow-chapa",
-  operativa:
-    "rounded-chapa borde-operativa border-tinta bg-papel p-4 shadow-chapa",
-  interna: "rounded-interna borde-interna border-borde-suave bg-papel p-6",
+  cliente: "rounded-chapa borde-cliente border-tinta bg-papel shadow-chapa",
+  operativa: "rounded-chapa borde-operativa border-tinta bg-papel shadow-chapa",
+  interna: "rounded-interna borde-interna border-borde-suave bg-papel",
+};
+
+/**
+ * El relleno va aparte del resto por el caso de la tabla. Una tabla necesita
+ * que cada fila llegue hasta el borde de la superficie —el `px-4` lo pone
+ * cada celda, no el contenedor— y lo mismo una lista de `<details>`, donde
+ * cada fila se separa con su propia línea de ancho completo.
+ *
+ * **Es una prop y no un `p-0` por `className`** porque dos clases de
+ * relleno sobre el mismo elemento las resuelve el orden en que Tailwind las
+ * genera, no el orden del `className`: `p-0 p-6` y `p-6 p-0` dan lo mismo, y
+ * cuál gana no se puede leer en el lugar de uso. Es la trampa que este
+ * sistema vino a sacar, así que acá se elige y no se pisa.
+ */
+const RELLENO: Record<Densidad, string> = {
+  cliente: "p-5",
+  operativa: "p-4",
+  interna: "p-6",
 };
 
 type Comun = {
   densidad: Densidad;
+  /**
+   * `normal` (el defecto) es el relleno de la densidad. `sin` lo saca, para
+   * las superficies cuyo contenido llega hasta el borde: tablas y listas.
+   */
+  relleno?: "normal" | "sin";
   children: ReactNode;
   className?: string;
 };
@@ -56,9 +70,19 @@ type Props =
   | (Comun & { as: "section" } & Omit<
         ComponentProps<"section">,
         "className" | "children"
+      >)
+  | (Comun & { as: "article" } & Omit<
+        ComponentProps<"article">,
+        "className" | "children"
       >);
 
-const CLAVES_PROPIAS = ["densidad", "children", "className", "as"] as const;
+const CLAVES_PROPIAS = [
+  "densidad",
+  "relleno",
+  "children",
+  "className",
+  "as",
+] as const;
 
 type ClavePropia = (typeof CLAVES_PROPIAS)[number];
 
@@ -71,8 +95,14 @@ function soloNativas<T extends object>(props: T): Omit<T, ClavePropia> {
 }
 
 export function Tarjeta(props: Props) {
-  const { densidad, children, className } = props;
-  const clases = `${DENSIDAD[densidad]} ${className ?? ""}`;
+  const { densidad, relleno = "normal", children, className } = props;
+  const clases = [
+    DENSIDAD[densidad],
+    relleno === "normal" ? RELLENO[densidad] : "",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   if (props.as === "form") {
     return (
@@ -87,6 +117,19 @@ export function Tarjeta(props: Props) {
       <section {...soloNativas(props)} className={clases}>
         {children}
       </section>
+    );
+  }
+
+  // `article` entró en el paso 9, con las tarjetas de pedido del mostrador:
+  // cada una es una pieza autocontenida que se entiende sola fuera de su
+  // lista, que es exactamente lo que un `<article>` significa. Un
+  // `<section>` con `aria-label` habría convertido cada pedido en un
+  // landmark, y una pantalla con doce landmarks no se navega.
+  if (props.as === "article") {
+    return (
+      <article {...soloNativas(props)} className={clases}>
+        {children}
+      </article>
     );
   }
 

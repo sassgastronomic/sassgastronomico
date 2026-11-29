@@ -7,6 +7,16 @@ import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteTakeAway } from "@/lib/comercios/validacion";
 import { obtenerDisponibilidad } from "@/lib/disponibilidad/disponibilidad";
 
+// La solapa de la operativa: la misma cadena que /app/pedidos y que la
+// pantalla de sector. No es un `Boton` porque en operativa la sombra dura es
+// exclusiva del botón primario, y `Boton` la ata al color: una solapa
+// elegida usa el color del primario para decir "estás acá", no para decir
+// "esta es la acción". Está anotado en la sección 10 del doc.
+const SOLAPA =
+  "flex flex-1 items-center justify-center whitespace-nowrap rounded-chapa borde-operativa border-tinta px-6 py-3 min-h-[var(--alto-operativa)] font-bold uppercase";
+const SOLAPA_ELEGIDA = "bg-esmalte text-esmalte-texto";
+const SOLAPA_SUELTA = "bg-papel text-tinta active:bg-crema";
+
 // Las solapas de pedidos, como links de vuelta a /app/pedidos.
 const SOLAPAS_PEDIDOS = [
   { pestana: "nuevo", etiqueta: "Nuevos" },
@@ -35,8 +45,10 @@ export default async function PaginaDisponibilidadMostrador() {
   if (!planPermiteTakeAway(contexto.comercio.plan)) {
     return (
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-neutral-900">Disponibilidad</h1>
-        <p className="text-base text-neutral-500">
+        <h1 className="font-display text-display-sm uppercase">
+          Disponibilidad
+        </h1>
+        <p className="text-base font-bold text-tinta-suave">
           El plan de este comercio no incluye pedidos online.
         </p>
       </div>
@@ -48,29 +60,28 @@ export default async function PaginaDisponibilidadMostrador() {
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h1 className="text-2xl font-bold text-neutral-900">Pedidos online</h1>
-        <p className="text-sm text-neutral-500">
+        <h1 className="font-display text-display-sm uppercase">
+          Pedidos online
+        </h1>
+        <p className="text-sm text-tinta-suave">
           Qué hay y qué se acabó, en todos los sectores.
         </p>
       </div>
 
       <nav
         aria-label="Secciones del mostrador"
-        className="flex gap-1 overflow-x-auto rounded-2xl bg-neutral-100 p-1.5"
+        className="flex gap-2 overflow-x-auto"
       >
         {SOLAPAS_PEDIDOS.map((solapa) => (
           <Link
             key={solapa.pestana}
             href={`/app/pedidos?pestana=${solapa.pestana}`}
-            className="flex flex-1 items-center justify-center rounded-xl px-4 py-3 text-base font-semibold whitespace-nowrap text-neutral-600 hover:bg-white/60"
+            className={`${SOLAPA} ${SOLAPA_SUELTA}`}
           >
             {solapa.etiqueta}
           </Link>
         ))}
-        <span
-          aria-current="page"
-          className="flex flex-1 items-center justify-center rounded-xl bg-white px-4 py-3 text-base font-semibold whitespace-nowrap text-neutral-900 shadow-sm"
-        >
+        <span aria-current="page" className={`${SOLAPA} ${SOLAPA_ELEGIDA}`}>
           Disponibilidad
         </span>
       </nav>

@@ -12,9 +12,15 @@ export type ItemMenu = {
 };
 
 /**
- * **Densidad interna**, aunque el menú también lo usan el mozo y la gente
- * de sector desde el celular: es armazón, no la tarea. La pantalla de
- * adentro es la que elige su densidad —salón y sector son operativa— y el
+ * **Densidad interna, con el alto táctil en el celular.** El menú lo abren
+ * también el mozo y la gente de sector desde el teléfono, y la regla 5 de
+ * la sección 8 (44px mínimo en lo que se toca) no es una regla de densidad
+ * sino de dedo: no se arregla cambiándole la densidad al armazón, se
+ * arregla con un breakpoint. Así que las filas van en `--alto-tactil` hasta
+ * `lg` y en `--alto-interna` a partir de ahí, que es donde hay mouse.
+ *
+ * La densidad sigue siendo interna porque esto es armazón, no la tarea: la
+ * pantalla de adentro elige la suya —salón y sector son operativa— y el
  * menú solo lleva a ella. Sin iconos a propósito: el juego compartido de la
  * sección 5 del doc todavía no existe, y hacerlos acá significa rehacerlos.
  *
@@ -58,7 +64,7 @@ export function MenuApp({ secciones }: { secciones: ItemMenu[] }) {
                   href={seccion.href}
                   onClick={() => setAbierto(false)}
                   aria-current={activa ? "page" : undefined}
-                  className={`flex min-h-[var(--alto-interna)] items-center rounded-interna px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex min-h-[var(--alto-tactil)] items-center rounded-interna px-3 py-2 text-sm font-medium transition-colors lg:min-h-[var(--alto-interna)] ${
                     activa
                       ? "bg-esmalte text-esmalte-texto"
                       : "text-tinta hover:bg-crema"

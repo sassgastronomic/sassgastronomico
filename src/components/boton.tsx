@@ -259,7 +259,7 @@ export function Boton(props: Props) {
       {cargando && (
         <span
           aria-hidden="true"
-          className="franja-de-carga absolute bottom-0 left-0 h-[3px] w-1/3 bg-mostaza"
+          className="franja-de-carga absolute bottom-0 left-0 h-0.75 w-1/3 bg-mostaza"
         />
       )}
     </>

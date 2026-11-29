@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Boton } from "@/components/boton";
 import { CajaDeEstado } from "@/components/caja-de-estado";
 import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -167,7 +168,7 @@ export default async function PaginaAdicionales() {
       )}
 
       {adicionales.length > 0 && (
-        <div className="overflow-x-auto rounded-interna border-borde-suave borde-interna bg-papel">
+        <Tarjeta densidad="interna" relleno="sin" className="overflow-x-auto">
           <table className="min-w-full divide-y divide-borde-suave text-sm">
             <thead className="bg-crema">
               <tr>
@@ -243,7 +244,7 @@ export default async function PaginaAdicionales() {
               })}
             </tbody>
           </table>
-        </div>
+        </Tarjeta>
       )}
     </div>
   );

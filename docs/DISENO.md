@@ -267,10 +267,18 @@ de tipeo se ve en la pantalla y no pasa silencioso.
 | `--alto-operativa` | `52px` | Todo lo clickeable de la operativa |
 | `--alto-primario` | `58px` | El botón primario de la operativa |
 | `--alto-interna` | `36px` | Todo lo clickeable de la interna |
+| `--alto-tactil` | `44px` | El piso de la regla 5, para una pieza de densidad interna que igual se toca con el dedo |
 
 La regla 5 de la sección 8 pide 44px como piso en cliente y operativa; estos
 ya lo cumplen. El primario de la operativa es el más alto porque es el que se
 toca con el pulgar sin mirar.
+
+`--alto-tactil` no es una cuarta densidad: es el piso de la regla 5 de la
+sección 8. La regla no habla de audiencias sino de dedos, así que cuando una
+pieza de armazón interna se toca igual en un celular —el menú de `/app`, que
+abren el mozo y la gente de sector— **no se le cambia la densidad, se le
+sube el alto con un breakpoint**: `--alto-tactil` hasta `lg`,
+`--alto-interna` a partir de ahí.
 
 ### El velo
 
@@ -350,9 +358,10 @@ Van en `src/components/`. Cada uno toma una prop `densidad: "cliente" |
 interacción según la tabla del punto 2. **Ninguna pantalla vuelve a escribir
 esas clases a mano.**
 
-Esta sección empezó con cuatro y hoy son seis: `Opcion` apareció en el paso 4
-y `Pastilla` en el paso 7, las dos migrando y no diseñando. Hay una séptima
-pieza construida y sin ratificar, `Tarjeta`, que está en la sección 10.
+Esta sección empezó con cuatro y hoy son ocho, y ninguna de las cuatro que
+se sumaron se diseñó de entrada: todas aparecieron migrando. `Opcion` en el
+paso 4, `Interruptor` en el 5, `Pastilla` en el 7 y `Tarjeta` en el 9, al
+ratificarse.
 
 Hay además una pieza que **a propósito no es un componente**: el vacío en
 línea de la sección 4.3.
@@ -508,6 +517,76 @@ sueltos sin contexto. **Un grupo de radios siempre va con esto**; uno de
 checkboxes también, cuando tiene nombre propio. Su `error` lleva
 `role="alert"`, igual que en `Campo`: es el error del grupo, no de una opción.
 
+### 4.7 `Tarjeta`
+
+La superficie que envuelve a un bloque de contenido. Apareció en el paso 7
+sin estar en el doc —era la séptima de las siete cadenas de
+`estilos-interna.ts`, la única que no encontraba dueño porque ninguno de los
+seis componentes de entonces era una superficie— y quedó ratificada en el
+paso 9.
+
+- `as` resuelve **qué elemento es**: `div` (el defecto), `form`, `section` o
+  `article`. La superficie *es* el formulario, no un `div` que lo envuelve:
+  envolverlo cuesta un nodo por tarjeta y deja el `space-y` del contenido en
+  un elemento distinto del que tiene el relleno. `article` entró con las
+  tarjetas de pedido del mostrador, que son piezas autocontenidas; un
+  `<section>` con `aria-label` habría hecho de cada pedido un landmark, y una
+  pantalla con doce landmarks no se navega.
+- `relleno` es `normal` (el de la densidad) o `sin`. **El `sin` es el que
+  resolvió el caso de la tabla**, que estuvo abierto entre los pasos 8 y 9:
+  una tabla necesita que cada fila llegue hasta el borde —el `px-4` lo pone
+  cada celda— y lo mismo una lista de `<details>`, donde la línea que separa
+  las filas va de lado a lado. Son nueve lugares.
+
+**Por qué una prop y no un `p-0` por `className`:** dos clases de relleno
+sobre el mismo elemento las resuelve el orden en que Tailwind las genera, no
+el orden del `className`. `p-0 p-6` y `p-6 p-0` dan lo mismo, y cuál gana no
+se puede leer en el lugar de uso. Es la trampa que este sistema vino a sacar,
+así que el relleno se elige y no se pisa. Por la misma razón no se hizo un
+componente aparte: duplicaría el borde, el radio y el fondo, que es
+exactamente lo que `Tarjeta` ya resuelve.
+
+### 4.8 `Interruptor`
+
+Prendido / apagado. No lo cubre `Campo` (etiqueta arriba, control abajo) ni
+`Opcion` (una fila con un control nativo adentro): esto es un
+`<button role="switch">` que no tiene estado intermedio.
+
+**Y no es un `Boton`, aunque un `Boton` pueda pintarse igual.** Lo que hay
+acá es un estado que se puede alternar, que es lo que un switch significa, y
+eso da dos cosas que un botón no: el lector de pantalla anuncia "activado /
+desactivado" por el `aria-checked`, y el tono semántico queda **acotado a
+este control**. Lo segundo es la razón de fondo: un botón con tono abre la
+puerta a botones de colores por toda la app, y la sección 4.2 tiene cuatro
+variantes a propósito.
+
+- `tono` colorea el riel **prendido** y la palabra: `marca` (el defecto) más
+  los cuatro semánticos. Apagado es `apagado` en los cinco, porque "apagado"
+  no es un estado semántico sino la ausencia de uno.
+- `type="submit"` lo deja vivir adentro de un `<form action={...}>`, donde el
+  cambio lo hace la Server Action. Ahí no lleva `onAlternar`, y el tipo lo
+  exige al revés también: un `type="button"` sin handler no haría nada.
+- `children` es la palabra visible al lado de la palanca. **Es fija, no
+  cambia con el estado**: un interruptor se llama por lo que controla y su
+  posición dice si está puesto. Así el nombre accesible coincide con el texto
+  visible, que es lo que pide "Label in Name".
+- La perilla lleva borde `tinta` en los cinco tonos. Sobre el esmalte oscuro
+  alcanzaba el contraste del papel, pero `aviso` es mostaza y ahí una perilla
+  de papel sin borde se pierde.
+
+Hay **tres montajes** del mismo control, y por eso `Palanca` —el dibujo, sin
+semántica, siempre `aria-hidden`— se exporta aparte:
+
+| Dónde | Qué es el `<button>` |
+| --- | --- |
+| El pedido por QR en `/app/mesas` | El interruptor, al lado de un título que lo nombra por `aria-labelledby` |
+| El "Sin stock" del listado de productos | El interruptor con su palabra, adentro de un `<form>`, con `type="submit"` |
+| La lista de disponibilidad | **La fila entera**, con `Palanca` adentro como adorno, para acertarle con el dedo aunque se toque el nombre |
+
+Es redondo, contra el canto recto del resto del sistema, y está en la tabla
+de la sección 3: un riel rectangular con perilla cuadrada se lee como barra
+de progreso.
+
 ---
 
 ## 5. Iconos
@@ -651,7 +730,7 @@ componentes en la mano.
 | **6** | Usuarios y admin | Cierra los campos: al terminar no queda ninguno fuera de `Campo`, y ahí se borra el andamio de iOS de `globals.css` |
 | **7** | Los componentes que faltan: `Boton`, `CajaDeEstado`, `Pastilla` y `Hoja` | Van antes de seguir migrando, porque si no cada archivo se toca dos veces. Acá también entra la franja de carga de la sección 6, que vive dentro de `Boton` |
 | **8** | El resto de la interna: los 5 listados de la carta, la vista previa, los 6 wrappers de nuevo/\[id\], `app/layout.tsx`, `app/menu.tsx` y el login | Es la zona que los pasos 4 a 6 dejaron a medias: migraron los `formulario.tsx` y ningún listado. El login entra acá porque quedó afuera de todas las zonas |
-| **9** | Mostrador y caja | 230 ocurrencias del diseño viejo entre `pedidos/pantalla-mostrador.tsx` y `caja/pantalla-caja.tsx`. No entraban en ninguna zona de los pasos anteriores |
+| **9** | Mostrador y caja, más `components/disponibilidad/*` y `app/error.tsx` | 250 ocurrencias entre `pedidos/pantalla-mostrador.tsx` y `caja/pantalla-caja.tsx`, que no entraban en ninguna zona de los pasos anteriores. Es la **primera zona operativa**, así que es donde la densidad se usa en serio por primera vez: acá se ratificó `Tarjeta`, creció `Interruptor` y `Hoja` reemplazó sus dos primeras capas a mano |
 | **10** | La operativa: salón, sector y el QR del mozo | Acá entran las 10 capas que reemplaza `Hoja`, que en la interna no tiene ningún consumidor |
 | **11** | El cliente: la landing, la carta, la mesa y el seguimiento | Último porque es el que más superficie tiene y el único que ya está frente a gente de afuera |
 
@@ -677,41 +756,32 @@ ir en cualquier momento después del 7.
 - **La hoja imprimible del QR**, que tiene su propio problema: es vectorial y va
   a terminar grabada en madera o acrílico, así que no comparte casi nada con
   este sistema. Se diseña cuando se construya.
-- **`Tarjeta`, construida en el paso 7 y sin ratificar.** Es la superficie que
-  envuelve a un bloque de contenido, y era la séptima de las siete cadenas de
-  `estilos-interna.ts`: la única que no encontró dueño entre los componentes
-  de esta sección, porque ninguno de los seis es una superficie. Estaba en 20
-  lugares de 17 archivos. Se construyó igual —en vez de dejar las cinco clases
-  escritas en cada formulario— porque el paso 7 existe para que cada pantalla
-  se abra una sola vez, y escribirlas a mano obligaba a volver a abrir esos 17
-  archivos el día que la superficie se decidiera. Toma `densidad` y un `as`
-  (`form` | `section` | `div`), porque la superficie **es** el formulario, no
-  un `div` que lo envuelve. Si se ratifica, pasa a ser la sección 4.7 —la 4.6
-  ya es `Opcion`—; si no, hay que decidir qué la reemplaza.
-- **La superficie de una tabla o de una lista**, que `Tarjeta` no puede ser.
-  Una tabla necesita que cada fila llegue hasta el borde y que el contenedor
-  tenga el `overflow-x` propio, y `Tarjeta` trae `p-6`: pisarlo con un `p-0`
-  por `className` depende del orden en que Tailwind genera las dos clases, que
-  es exactamente la trampa que el sistema vino a sacar. Hoy esa superficie son
-  dos cadenas escritas a mano, repetidas en **nueve** lugares: siete tablas
-  (`/app/usuarios`, `/admin`, `/app/mesas/zonas` y los cuatro listados de la
-  carta con tabla) y dos listas de `<details>` (`/app/mesas` y la vista
-  previa de la carta). Las dos son la misma superficie con y sin `overflow-x`. Las opciones son darle a
-  `Tarjeta` una prop de relleno, o un componente aparte; no está decidido, y
-  mientras tanto la cadena se repite igual en todas en vez de divergir.
-- **Un interruptor de estado que manda un formulario.** El "Sin stock / Con
-  stock" del listado de productos es un botón que a la vez **dice** en qué
-  estado está y lo cambia, y ninguna pieza lo cubre: `Pastilla` es un `<span>`
-  que no se puede tocar, e `Interruptor` es `type="button"` con `onClick`,
-  mientras acá la acción es del servidor. Quedó como `Boton` secundario con la
-  palabra, que cumple la regla 2 de la sección 8 —el color no comunica solo—
-  pero pierde el ámbar que antes hacía que "Sin stock" saltara a la vista al
-  recorrer la columna. Lo mismo va a aparecer en la lista de disponibilidad
-  cuando se migre. Las salidas posibles son que `Interruptor` acepte
-  `type="submit"`, o que `Boton` tome un tono semántico.
+- **La solapa de la operativa**, que no puede ser un `Boton`. Una solapa
+  elegida usa el color del primario para decir "estás acá", no para decir
+  "esta es la acción", y `Boton` ata la sombra dura a la variante: en
+  operativa el relieve es exclusivo del botón primario, así que una solapa
+  hecha con `Boton variante="primario"` levanta una sombra que la regla no le
+  da. Hoy son tres cadenas (`SOLAPA`, `SOLAPA_ELEGIDA`, `SOLAPA_SUELTA`)
+  repetidas en **cuatro** tiras: la pantalla de sector, las pestañas del
+  mostrador, el link a Disponibilidad y la vuelta desde Disponibilidad. Las
+  salidas son un componente `Solapa` —que además podría llevar el
+  `role="tab"` y el `aria-selected`, que hoy cada pantalla escribe— o separar
+  la sombra de la variante en `Boton`.
+- **El destructivo de poca jerarquía.** La sección 4.2 tiene `peligro` como
+  variante **con fondo**, y eso está bien para el botón que rechaza un pedido
+  entre otros dos. Pero hay dos acciones destructivas que no merecen ese
+  peso —"Quitar" un ítem de un pedido que se está editando y "Cancelar
+  pedido" en la fila de abajo de la tarjeta— y ahí la única variante de poca
+  jerarquía es `texto`, que es `tinta`: el rojo desaparece. Antes las dos
+  eran texto rojo. Las salidas son una quinta variante, o que `texto` acepte
+  el tono de error.
 - **El color de una categoría**, que no es lo mismo que el color de un estado.
   Los cuatro semánticos responden "¿salió bien o mal?", y hay datos que solo
   responden "¿de qué tipo es?": el plan de un comercio, el rol de un usuario.
   Para una categoría **con orden** ya hay respuesta, y está en la sección 4.5:
-  un solo tono en tres intensidades. Para una **sin** orden no: si aparece una
-  de cinco valores, no hay regla.
+  un solo tono en tres intensidades. Para una **sin** orden hay media: el
+  paso 9 se topó con "Envío / Retiro" en el mostrador, que eran violeta y
+  negro, y quedaron los dos en `neutro` separados por la intensidad —sólido
+  el envío, que es el que obliga a mirar la dirección—. Funciona con **dos**
+  valores, donde la intensidad alcanza para decir "este pide más atención".
+  Con cinco no alcanza, y ahí sigue sin haber regla.

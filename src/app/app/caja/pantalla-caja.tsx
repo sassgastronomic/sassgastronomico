@@ -1,9 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Hoja } from "@/components/hoja";
+import { Tarjeta } from "@/components/tarjeta";
 import { formatearPrecio } from "@/lib/landing/precios";
 import { suscribirseConSesion } from "@/lib/supabase/realtime";
 import type { PendientesCaja, ResumenJornada } from "@/types/database";
@@ -84,16 +87,6 @@ export function PantallaCaja({
     };
   }, [comercioId, router]);
 
-  // Escape cierra la confirmación.
-  useEffect(() => {
-    if (!confirmando) return;
-    function alApretarTecla(evento: KeyboardEvent) {
-      if (evento.key === "Escape") setConfirmando(false);
-    }
-    window.addEventListener("keydown", alApretarTecla);
-    return () => window.removeEventListener("keydown", alApretarTecla);
-  }, [confirmando]);
-
   function abrir() {
     setError(null);
     setCierre(null);
@@ -128,113 +121,120 @@ export function PantallaCaja({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 pb-10">
-      <h1 className="text-2xl font-bold text-neutral-900">Caja</h1>
+      <h1 className="font-display text-display-sm uppercase">Caja</h1>
 
       {cierre && (
-        <p
-          role="status"
-          className="rounded-2xl bg-green-50 px-4 py-4 text-base text-green-900 ring-1 ring-green-200"
-        >
-          <strong className="font-semibold">
-            Caja de la jornada {cierre.jornada} cerrada.
-          </strong>{" "}
-          {cierre.reactivados > 0
-            ? `Se reactivaron ${cierre.reactivados} ${
-                cierre.reactivados === 1 ? "producto que estaba" : "productos que estaban"
-              } sin stock, para la jornada siguiente.`
-            : "No había productos sin stock para reactivar."}
-        </p>
+        /* `role="status"` va en el envoltorio y no en `CajaDeEstado`, que
+           reserva su `role` para el `alert` del tono error: un cierre que
+           salió bien se lee cuando el foco llega, no interrumpiendo. */
+        <div role="status">
+          <CajaDeEstado
+            tono="exito"
+            densidad="operativa"
+            titulo={`Caja de la jornada ${cierre.jornada} cerrada.`}
+          >
+            {cierre.reactivados > 0
+              ? `Se reactivaron ${cierre.reactivados} ${
+                  cierre.reactivados === 1
+                    ? "producto que estaba"
+                    : "productos que estaban"
+                } sin stock, para la jornada siguiente.`
+              : "No había productos sin stock para reactivar."}
+          </CajaDeEstado>
+        </div>
       )}
 
       {error && (
-        <p
-          role="alert"
-          className="rounded-2xl bg-red-50 px-4 py-3 text-base font-medium text-red-800 ring-1 ring-red-200"
-        >
+        <CajaDeEstado tono="error" densidad="operativa">
           {error}
-        </p>
+        </CajaDeEstado>
       )}
 
       {!abierta ? (
-        <section className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">
-          <p className="text-xl font-bold text-amber-950">
-            La caja está cerrada
-          </p>
-          <p className="mt-1 text-base text-pretty text-amber-900">
-            Con la caja cerrada el local no opera:{" "}
-            {conPedidosOnline ? "no entran pedidos online y " : ""}los mozos
-            no pueden abrir mesas ni cargar pedidos.
-          </p>
-          <button
-            type="button"
-            onClick={abrir}
-            disabled={pendiente}
-            className="mt-5 w-full rounded-2xl bg-green-600 px-5 py-4 text-lg font-bold text-white active:bg-green-700 disabled:opacity-60"
-          >
-            {pendiente
-              ? "Abriendo…"
-              : cerradaHoy
-                ? `Reabrir la caja de hoy (${jornadaHoy})`
-                : `Abrir la caja · jornada ${jornadaHoy}`}
-          </button>
-          {cerradaHoy && (
-            <p className="mt-3 text-sm text-pretty text-amber-900">
-              La caja de hoy ya se cerró una vez. Si la reabrís, la jornada
-              sigue con los mismos números y el próximo cierre vuelve a
-              incluir todo el día.
-            </p>
-          )}
-        </section>
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="La caja está cerrada"
+          accion={
+            <>
+              <Boton
+                densidad="operativa"
+                type="button"
+                ancho="lleno"
+                onClick={abrir}
+                cargando={pendiente}
+              >
+                {pendiente
+                  ? "Abriendo…"
+                  : cerradaHoy
+                    ? `Reabrir la caja de hoy (${jornadaHoy})`
+                    : `Abrir la caja · jornada ${jornadaHoy}`}
+              </Boton>
+              {cerradaHoy && (
+                <p className="mt-3 text-sm text-pretty">
+                  La caja de hoy ya se cerró una vez. Si la reabrís, la
+                  jornada sigue con los mismos números y el próximo cierre
+                  vuelve a incluir todo el día.
+                </p>
+              )}
+            </>
+          }
+        >
+          Con la caja cerrada el local no opera:{" "}
+          {conPedidosOnline ? "no entran pedidos online y " : ""}los mozos no
+          pueden abrir mesas ni cargar pedidos.
+        </CajaDeEstado>
       ) : (
         <>
           {!abierta.esDeHoy && (
-            <section
-              role="alert"
-              className="rounded-2xl border-2 border-red-300 bg-red-50 p-5"
+            <CajaDeEstado
+              tono="error"
+              densidad="operativa"
+              titulo="Quedó una jornada sin cerrar"
             >
-              <p className="text-lg font-bold text-red-900">
-                Quedó una jornada sin cerrar
-              </p>
-              <ul className="mt-2 list-disc pl-5 text-base text-red-900">
+              <ul className="list-disc pl-5">
                 <li>Jornada {abierta.jornada}</li>
               </ul>
-              <p className="mt-2 text-base text-pretty text-red-900">
+              <p className="mt-2 text-pretty">
                 Cerrala antes de abrir la de hoy ({jornadaHoy}), así los
                 números de cada jornada no se mezclan. Abajo está su resumen.
               </p>
-            </section>
+            </CajaDeEstado>
           )}
 
-          <section className="rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-            <p className="flex items-center gap-2 text-lg font-bold text-neutral-900">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-green-500" />
+          <Tarjeta densidad="operativa" as="section">
+            <p className="flex items-center gap-2 text-base font-bold">
+              {/* Cuadrado: un punto no comunica nada por ser redondo, y el
+                  canto recto es la regla. La palabra al lado hace el
+                  trabajo. */}
+              <span aria-hidden="true" className="h-2.5 w-2.5 bg-exito-solido" />
               Caja abierta · jornada {abierta.jornada}
             </p>
-            <p className="mt-1 text-sm text-neutral-500">
+            <p className="mt-1 text-sm text-tinta-suave">
               Desde las {abierta.horaApertura}
               {abierta.abiertaPor ? `, la abrió ${abierta.abiertaPor}` : ""}.
             </p>
             {abierta.esDeHoy && conPedidosOnline && (
-              <Link
+              <Boton
                 href="/app/pedidos"
-                className="mt-3 inline-flex rounded-xl px-3 py-2 text-base font-semibold text-neutral-800 ring-1 ring-neutral-300 active:bg-neutral-100"
+                densidad="operativa"
+                variante="secundario"
+                className="mt-3"
               >
                 Ir a pedidos online →
-              </Link>
+              </Boton>
             )}
-          </section>
+          </Tarjeta>
 
           {resumen && <ResumenDeJornada resumen={resumen} />}
 
           {hayPendientes && pendientes && (
-            <section
-              role="alert"
-              className="rounded-2xl bg-red-50 p-5 ring-1 ring-red-200"
+            <CajaDeEstado
+              tono="error"
+              densidad="operativa"
+              titulo="Para cerrar la caja falta:"
             >
-              <p className="text-base font-bold text-red-900">
-                Para cerrar la caja falta:
-              </p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-base text-red-900">
+              <ul className="list-disc space-y-1 pl-5">
                 {pendientes.mesas_abiertas.length > 0 && (
                   <li>
                     {pendientes.mesas_abiertas.length === 1
@@ -255,62 +255,61 @@ export function PantallaCaja({
                   </li>
                 )}
               </ul>
-              <p className="mt-2 text-sm text-pretty text-red-800">
+              <p className="mt-2 text-sm text-pretty">
                 Las mesas se cierran desde Atender mesas; los pedidos se
                 entregan o se cancelan
                 {conPedidosOnline ? " desde Pedidos online" : ""}.
               </p>
-            </section>
+            </CajaDeEstado>
           )}
 
-          <button
+          <Boton
+            densidad="operativa"
             type="button"
+            ancho="lleno"
             onClick={() => setConfirmando(true)}
-            disabled={pendiente || hayPendientes}
-            className="w-full rounded-2xl bg-neutral-900 px-5 py-4 text-lg font-bold text-white active:bg-neutral-700 disabled:opacity-50"
+            disabled={hayPendientes}
+            cargando={pendiente}
           >
-            {pendiente ? "Cerrando…" : `Cerrar la caja · jornada ${abierta.jornada}`}
-          </button>
+            {pendiente
+              ? "Cerrando…"
+              : `Cerrar la caja · jornada ${abierta.jornada}`}
+          </Boton>
 
           {confirmando && (
-            <div className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/40 p-4 sm:items-center">
-              <div
-                role="alertdialog"
-                aria-modal="true"
-                aria-labelledby="titulo-cerrar-caja"
-                className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-              >
-                <h2
-                  id="titulo-cerrar-caja"
-                  className="text-xl font-bold text-neutral-900"
+            /* Era una capa a mano con Escape y nada más: sin foco atrapado y
+               sin devolver el foco al cerrar. `Hoja` trae las tres, y el
+               botón de cerrar del encabezado es el mismo "Volver" — por eso
+               el foco arranca ahí, que es la opción que no hace nada. */
+            <Hoja
+              densidad="operativa"
+              titulo={`¿Cerrar la caja de la jornada ${abierta.jornada}?`}
+              etiquetaCerrar="Volver sin cerrar la caja"
+              onCerrar={() => setConfirmando(false)}
+            >
+              <p className="text-base text-pretty">
+                Hasta que se abra de nuevo no entran pedidos ni se abren
+                mesas. Los productos marcados sin stock se reactivan para la
+                jornada siguiente.
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-2">
+                <Boton
+                  densidad="operativa"
+                  variante="secundario"
+                  type="button"
+                  onClick={() => setConfirmando(false)}
                 >
-                  ¿Cerrar la caja de la jornada {abierta.jornada}?
-                </h2>
-                <p className="mt-2 text-base text-pretty text-neutral-600">
-                  Hasta que se abra de nuevo no entran pedidos ni se abren
-                  mesas. Los productos marcados sin stock se reactivan para la
-                  jornada siguiente.
-                </p>
-                <div className="mt-6 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    // El foco arranca en la opción que no hace nada.
-                    autoFocus
-                    onClick={() => setConfirmando(false)}
-                    className="rounded-xl px-4 py-3 text-base font-semibold text-neutral-700 ring-1 ring-neutral-300 active:bg-neutral-100"
-                  >
-                    Volver
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cerrar(abierta)}
-                    className="rounded-xl bg-neutral-900 px-4 py-3 text-base font-bold text-white active:bg-neutral-700"
-                  >
-                    Sí, cerrar
-                  </button>
-                </div>
+                  Volver
+                </Boton>
+                <Boton
+                  densidad="operativa"
+                  type="button"
+                  onClick={() => cerrar(abierta)}
+                >
+                  Sí, cerrar
+                </Boton>
               </div>
-            </div>
+            </Hoja>
           )}
         </>
       )}
@@ -321,36 +320,39 @@ export function PantallaCaja({
 function ResumenDeJornada({ resumen }: { resumen: ResumenJornada }) {
   const { pedidos } = resumen;
   return (
-    <section className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-      <h2 className="text-lg font-bold text-neutral-900">
-        Resumen de la jornada
-      </h2>
+    <Tarjeta densidad="operativa" as="section" className="space-y-4">
+      <h2 className="text-lg font-extrabold">Resumen de la jornada</h2>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2 rounded-xl bg-neutral-50 p-4">
-          <p className="text-sm text-neutral-500">Total vendido</p>
-          <p className="text-3xl font-black text-neutral-900 tabular-nums">
+        {/* Los números van en Archivo 800 y no en Anton: `tabular-nums`
+            necesita que la fuente tenga cifras de ancho fijo, y es lo que
+            hace que una columna de precios quede alineada. El display queda
+            para el título de la pantalla. */}
+        <div className="col-span-2 rounded-chapa bg-crema p-4">
+          <p className="text-sm text-tinta-suave">Total vendido</p>
+          <p className="text-2xl font-extrabold tabular-nums">
             {formatearPrecio(resumen.total)}
           </p>
         </div>
-        <div className="rounded-xl bg-neutral-50 p-4">
-          <p className="text-sm text-neutral-500">Salón</p>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums">
+        <div className="rounded-chapa bg-crema p-4">
+          <p className="text-sm text-tinta-suave">Salón</p>
+          <p className="text-xl font-extrabold tabular-nums">
             {pedidos.salon_mesas} {pedidos.salon_mesas === 1 ? "mesa" : "mesas"}
           </p>
-          <p className="text-sm text-neutral-500">
-            {pedidos.salon_rondas} {pedidos.salon_rondas === 1 ? "ronda" : "rondas"}
+          <p className="text-sm text-tinta-suave">
+            {pedidos.salon_rondas}{" "}
+            {pedidos.salon_rondas === 1 ? "ronda" : "rondas"}
           </p>
         </div>
-        <div className="rounded-xl bg-neutral-50 p-4">
-          <p className="text-sm text-neutral-500">Take away</p>
-          <p className="text-2xl font-bold text-neutral-900 tabular-nums">
+        <div className="rounded-chapa bg-crema p-4">
+          <p className="text-sm text-tinta-suave">Take away</p>
+          <p className="text-xl font-extrabold tabular-nums">
             {pedidos.take_away} {pedidos.take_away === 1 ? "pedido" : "pedidos"}
           </p>
         </div>
       </div>
       {pedidos.cancelados > 0 && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-tinta-suave">
           {pedidos.cancelados}{" "}
           {pedidos.cancelados === 1 ? "pedido cancelado" : "pedidos cancelados"}{" "}
           (no suman al total).
@@ -358,41 +360,44 @@ function ResumenDeJornada({ resumen }: { resumen: ResumenJornada }) {
       )}
 
       <div>
-        <h3 className="text-base font-bold text-neutral-900">Por categoría</h3>
+        <h3 className="text-base font-bold">Por categoría</h3>
         {resumen.categorias.length === 0 ? (
-          <p className="mt-1 text-base text-neutral-500">
+          /* Vacío en línea (sección 4.3): esto va adentro de una tarjeta que
+             ya tiene marco propio, así que es una línea de texto y no una
+             caja punteada. */
+          <p className="mt-1 text-base text-tinta-suave">
             Todavía no hay ventas en esta jornada.
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-neutral-100 rounded-xl ring-1 ring-neutral-200">
+          <ul className="mt-2 divide-y divide-borde-suave rounded-chapa borde-operativa border-tinta">
             {resumen.categorias.map((categoria) => (
               <li key={categoria.nombre}>
                 <details>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
                     <span className="min-w-0">
-                      <span className="block font-semibold text-neutral-900">
+                      <span className="block font-bold">
                         {categoria.nombre}
                       </span>
-                      <span className="block text-sm text-neutral-500">
+                      <span className="block text-sm text-tinta-suave">
                         {categoria.unidades}{" "}
-                        {categoria.unidades === 1 ? "unidad" : "unidades"} · tocá
-                        para ver los productos
+                        {categoria.unidades === 1 ? "unidad" : "unidades"} ·
+                        tocá para ver los productos
                       </span>
                     </span>
-                    <span className="shrink-0 font-bold text-neutral-900 tabular-nums">
+                    <span className="shrink-0 font-bold tabular-nums">
                       {formatearPrecio(categoria.total)}
                     </span>
                   </summary>
-                  <ul className="space-y-1 border-t border-neutral-100 bg-neutral-50 px-4 py-3 text-sm">
+                  <ul className="space-y-1 borde-t-operativa border-borde-suave bg-crema px-4 py-3 text-sm">
                     {categoria.productos.map((producto) => (
                       <li
                         key={producto.nombre}
                         className="flex justify-between gap-3"
                       >
-                        <span className="text-neutral-700">
+                        <span className="text-tinta-suave">
                           {producto.unidades} × {producto.nombre}
                         </span>
-                        <span className="shrink-0 text-neutral-900 tabular-nums">
+                        <span className="shrink-0 tabular-nums">
                           {formatearPrecio(producto.total)}
                         </span>
                       </li>
@@ -405,11 +410,11 @@ function ResumenDeJornada({ resumen }: { resumen: ResumenJornada }) {
         )}
       </div>
 
-      <p className="text-xs text-pretty text-neutral-500">
+      <p className="text-xs text-pretty text-tinta-suave">
         Resumen interno de gestión: cuenta solo los pedidos de esta jornada y
         lo cancelado no suma. No es un comprobante y no reemplaza el cierre
         fiscal ni los comprobantes del local.
       </p>
-    </section>
+    </Tarjeta>
   );
 }

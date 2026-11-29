@@ -5,6 +5,7 @@ import { useRef } from "react";
 
 import { Boton } from "@/components/boton";
 import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 
 export type MesaListado = {
   id: string;
@@ -70,9 +71,11 @@ export function ListadoMesas({ zonas }: { zonas: ZonaConMesas[] }) {
         </Boton>
       </div>
 
-      <div
+      <Tarjeta
+        densidad="interna"
+        relleno="sin"
         ref={refLista}
-        className="divide-y divide-borde-suave rounded-interna border-borde-suave borde-interna bg-papel"
+        className="divide-y divide-borde-suave"
       >
         {zonas.map((zona) => {
           const cuentasAbiertas = zona.mesas.filter(
@@ -161,7 +164,7 @@ export function ListadoMesas({ zonas }: { zonas: ZonaConMesas[] }) {
             </details>
           );
         })}
-      </div>
+      </Tarjeta>
     </div>
   );
 }

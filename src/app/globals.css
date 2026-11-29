@@ -142,6 +142,13 @@
   --alto-operativa: 52px;
   --alto-primario: 58px;
   --alto-interna: 36px;
+  /* El piso de la regla 5 de la sección 8: 44px es el mínimo táctil, y los
+     tres altos de arriba son alturas de densidad, que es otra cosa. Existe
+     para el caso en que una pieza de densidad interna se toca igual con el
+     dedo: el menú de /app en el celular, que lo abren el mozo y la gente de
+     sector. Ahí la densidad no cambia —sigue siendo armazón— pero el alto
+     sube hasta este piso. */
+  --alto-tactil: 44px;
 
   /* Una sola sombra en todo el producto, y es dura: desplazada y sin
      difuminar. Es el relieve del esmalte sobre la pared, no una sombra de

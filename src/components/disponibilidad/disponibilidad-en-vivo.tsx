@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { suscribirseConSesion } from "@/lib/supabase/realtime";
 
 /**
@@ -120,22 +121,30 @@ export function DisponibilidadEnVivo({
   return (
     <>
       {!conectado && (
-        <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-lg font-bold text-amber-800">
+        <CajaDeEstado tono="aviso" densidad="operativa">
           Reconectando… lo que ves puede no estar al día.
-        </p>
+        </CajaDeEstado>
       )}
       {pedidoNuevo && (
-        <Link
-          href={hrefPedidos}
-          className="flex items-center justify-between gap-3 rounded-2xl border-4 border-blue-500 bg-blue-50 px-4 py-3 text-xl font-black text-blue-800 active:bg-blue-100"
+        /* Azul y no verde: en este producto el verde ya significa "mesa
+           libre", así que lo que está listo o lo que entró va en `atencion`
+           (sección 3 del doc). Antes la banda entera era el link; ahora el
+           link es el botón, que en operativa mide 58px: un blanco más chico
+           pero más claro, y sin un `<span>` disfrazado de botón adentro de
+           un `<a>`. */
+        <CajaDeEstado
+          tono="atencion"
+          densidad="operativa"
+          accion={
+            <Boton href={hrefPedidos} densidad="operativa">
+              Ver pedidos
+            </Boton>
+          }
         >
           <span className="animate-pulse motion-reduce:animate-none">
             Entró un pedido nuevo
           </span>
-          <span className="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-base font-bold text-white">
-            Ver pedidos
-          </span>
-        </Link>
+        </CajaDeEstado>
       )}
     </>
   );

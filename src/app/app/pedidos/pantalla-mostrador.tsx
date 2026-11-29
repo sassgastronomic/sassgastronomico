@@ -4,6 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Hoja } from "@/components/hoja";
+import {
+  Pastilla,
+  type IntensidadPastilla,
+  type TonoPastilla,
+} from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { formatearPrecio } from "@/lib/landing/precios";
 import { suscribirseConSesion } from "@/lib/supabase/realtime";
 import type { EstadoItem, ModalidadPedido } from "@/types/database";
@@ -73,16 +82,42 @@ const TEXTO_TIEMPO: Record<EtapaMostrador, string> = {
   listo: "Listo",
 };
 
-// Mismos colores que las pantallas del mozo: azul es "listo".
-const ESTADO_ITEM: Record<EstadoItem, { texto: string; clase: string }> = {
-  pendiente: { texto: "Pendiente", clase: "bg-neutral-200 text-neutral-700" },
+/**
+ * El estado de cada ítem, con el tono semántico que le toca.
+ *
+ * **"Listo" va en `atencion`, que es el azul**, y no en `exito`: en este
+ * producto el verde ya significa "mesa libre", así que lo que está listo
+ * para llevar necesitaba otro color. La decisión viene de las pantallas del
+ * mozo y acá se respeta igual.
+ *
+ * Y `listo` es el único sólido de los cuatro: es el que hay que ver desde
+ * el otro lado del mostrador.
+ */
+const ESTADO_ITEM: Record<
+  EstadoItem,
+  { texto: string; tono: TonoPastilla; intensidad: IntensidadPastilla }
+> = {
+  pendiente: { texto: "Pendiente", tono: "neutro", intensidad: "suave" },
   en_preparacion: {
     texto: "En preparación",
-    clase: "bg-amber-100 text-amber-900",
+    tono: "aviso",
+    intensidad: "suave",
   },
-  listo: { texto: "Listo", clase: "bg-blue-600 text-white" },
-  entregado: { texto: "Entregado", clase: "bg-green-100 text-green-800" },
+  listo: { texto: "Listo", tono: "atencion", intensidad: "solido" },
+  entregado: { texto: "Entregado", tono: "exito", intensidad: "suave" },
 };
+
+/**
+ * La solapa de la operativa: una chapa, la elegida en esmalte sólido y las
+ * otras en papel. **Sin sombra dura**, que en operativa es exclusiva del
+ * botón primario — por eso no es un `Boton`, que ataría el relieve al color.
+ * Es la misma cadena que la pantalla de sector, y está anotada en la
+ * sección 10 del doc como el caso que todavía no tiene componente.
+ */
+const SOLAPA =
+  "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-chapa borde-operativa border-tinta px-6 py-3 min-h-[var(--alto-operativa)] font-bold uppercase";
+const SOLAPA_ELEGIDA = "bg-esmalte text-esmalte-texto";
+const SOLAPA_SUELTA = "bg-papel text-tinta active:bg-crema";
 
 /**
  * Mostrador: los pedidos de la landing, en tres pestañas.
@@ -185,16 +220,6 @@ export function PantallaMostrador({
     };
   }, [comercioId, router]);
 
-  // Escape cierra el diálogo de cancelar.
-  useEffect(() => {
-    if (!aCancelar) return;
-    function alApretarTecla(evento: KeyboardEvent) {
-      if (evento.key === "Escape") setACancelar(null);
-    }
-    window.addEventListener("keydown", alApretarTecla);
-    return () => window.removeEventListener("keydown", alApretarTecla);
-  }, [aCancelar]);
-
   function mostrarAviso(texto: string) {
     if (refTimerAviso.current) clearTimeout(refTimerAviso.current);
     setAviso(texto);
@@ -245,31 +270,34 @@ export function PantallaMostrador({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">
+          <h1 className="font-display text-display-sm uppercase">
             Pedidos online
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-tinta-suave">
             Los que entran por la página del local. Al aceptarlos, pasan a
             cocina.
           </p>
         </div>
         {conectado ? (
-          <p className="flex items-center gap-2 text-sm text-neutral-500">
-            <span className="h-2 w-2 rounded-full bg-green-500" />
+          <p className="flex items-center gap-2 text-sm text-tinta-suave">
+            {/* Cuadrado: el canto recto es la regla, y un punto no comunica
+                nada por ser redondo. La palabra al lado es la que dice qué
+                pasa. */}
+            <span aria-hidden="true" className="h-2 w-2 bg-exito-solido" />
             En vivo
           </p>
         ) : (
-          <p className="rounded-lg border-2 border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-800">
+          <CajaDeEstado tono="aviso" densidad="operativa">
             Reconectando… lo que ves puede no estar al día.
-          </p>
+          </CajaDeEstado>
         )}
       </div>
 
-      <div className="flex gap-1 overflow-x-auto rounded-2xl bg-neutral-100 p-1.5">
+      <div className="flex gap-2 overflow-x-auto">
         <div
           role="tablist"
           aria-label="Etapas de los pedidos"
-          className="flex flex-3 gap-1"
+          className="flex flex-3 gap-2"
         >
           {PESTANAS.map((p) => {
             const cantidad = pedidos.filter((pedido) => pedido.etapa === p.etapa)
@@ -285,22 +313,20 @@ export function PantallaMostrador({
                 aria-selected={activa}
                 aria-controls="panel-pedidos"
                 onClick={() => setPestana(p.etapa)}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold whitespace-nowrap transition-colors ${
-                  activa
-                    ? "bg-white text-neutral-900 shadow-sm"
-                    : "text-neutral-600 hover:bg-white/60"
-                }`}
+                className={`${SOLAPA} ${activa ? SOLAPA_ELEGIDA : SOLAPA_SUELTA}`}
               >
                 {p.etiqueta}
-                <span
-                  className={`min-w-7 rounded-full px-2 py-0.5 text-sm font-bold tabular-nums ${
-                    urgente
-                      ? "bg-amber-500 text-white"
-                      : "bg-neutral-200 text-neutral-700"
-                  }`}
+                {/* El contador en ámbar cuando hay pedidos nuevos sin
+                    atender: es el único lugar de la pantalla que avisa de
+                    algo que todavía no se miró. */}
+                <Pastilla
+                  tono={urgente ? "aviso" : "neutro"}
+                  densidad="operativa"
+                  intensidad={urgente ? "solido" : "suave"}
+                  className="tabular-nums"
                 >
                   {cantidad}
-                </span>
+                </Pastilla>
               </button>
             );
           })}
@@ -309,7 +335,7 @@ export function PantallaMostrador({
             mismo aspecto de solapa. */}
         <Link
           href="/app/pedidos/disponibilidad"
-          className="flex flex-1 items-center justify-center rounded-xl px-4 py-3 text-base font-semibold whitespace-nowrap text-neutral-600 hover:bg-white/60"
+          className={`${SOLAPA} ${SOLAPA_SUELTA}`}
         >
           Disponibilidad
         </Link>
@@ -321,9 +347,9 @@ export function PantallaMostrador({
         aria-labelledby={`pestana-${pestana}`}
       >
         {visibles.length === 0 ? (
-          <p className="rounded-2xl border-2 border-dashed border-neutral-200 px-6 py-14 text-center text-base text-neutral-500">
+          <CajaDeEstado tono="vacio" densidad="operativa">
             {pestanaActual.vacio}
-          </p>
+          </CajaDeEstado>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {visibles.map((pedido) => (
@@ -395,7 +421,7 @@ export function PantallaMostrador({
       </p>
       {aviso && (
         <div className="pointer-events-none fixed right-4 bottom-4 left-4 z-40 flex justify-center sm:left-auto">
-          <p className="rounded-xl bg-neutral-900 px-5 py-3 text-base font-semibold text-white shadow-lg">
+          <p className="rounded-chapa borde-operativa border-tinta bg-tinta px-5 py-3 text-base font-bold text-crema shadow-chapa">
             {aviso}
           </p>
         </div>
@@ -432,70 +458,85 @@ function TarjetaPedido({
   const unicoItem = pedido.items.length === 1;
 
   return (
-    <article
+    <Tarjeta
+      densidad="operativa"
+      as="article"
       aria-busy={ocupado}
       aria-label={`Pedido ${pedido.numero ?? ""}`}
-      className={`flex flex-col rounded-2xl border-2 bg-white p-5 shadow-sm transition-opacity ${
+      // El borde dice en qué etapa está, y es la excepción semántica de la
+      // sección 3: ámbar lo que espera que lo acepten, azul lo que está
+      // listo para entregar, tinta el resto.
+      className={`flex flex-col transition-opacity ${
         ocupado ? "opacity-60" : ""
       } ${
         esNuevo
-          ? "border-amber-300"
+          ? "border-aviso-texto"
           : pedido.etapa === "listo"
-            ? "border-blue-300"
-            : "border-neutral-200"
+            ? "border-atencion-texto"
+            : "border-tinta"
       }`}
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-3xl font-black tracking-tight text-neutral-900">
+          <p className="font-display text-display-md">
             #{pedido.numero ?? "—"}
           </p>
-          <p className="mt-0.5 truncate text-lg font-bold text-neutral-800">
+          <p className="mt-0.5 truncate text-base font-bold">
             {pedido.clienteNombre}
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <span
-            className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${
-              esEnvio
-                ? "bg-violet-100 text-violet-800"
-                : "bg-neutral-900 text-white"
-            }`}
+          {/* Envío contra retiro no es un estado —no dice si salió bien o
+              mal—, así que no le toca ninguno de los cuatro semánticos: el
+              violeta que había acá es uno de los colores que el sistema
+              mató. Van los dos en `neutro`, y lo que los separa es la
+              intensidad: sólido el que necesita que se mire la dirección.
+              Es la misma escalera de la sección 4.5, y el caso sigue
+              anotado en la 10. */}
+          <Pastilla
+            tono="neutro"
+            densidad="operativa"
+            intensidad={esEnvio ? "solido" : "suave"}
           >
             {esEnvio ? "Envío" : "Retiro"}
-          </span>
-          <p className="mt-1.5 text-sm text-neutral-500">
+          </Pastilla>
+          <p className="mt-1.5 text-sm text-tinta-suave">
             {TEXTO_TIEMPO[pedido.etapa]} {pedido.hace}
           </p>
         </div>
       </header>
 
       {esEnvio && pedido.direccion && (
-        <p className="mt-2 text-sm text-neutral-700">
-          <span className="font-semibold">Envío a:</span> {pedido.direccion}
+        <p className="mt-2 text-sm text-tinta-suave">
+          <span className="font-bold">Envío a:</span> {pedido.direccion}
         </p>
       )}
       {pedido.nota && (
-        <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-200">
-          <span className="font-semibold">Aclaración:</span> {pedido.nota}
-        </p>
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="Aclaración"
+          className="mt-3"
+        >
+          {pedido.nota}
+        </CajaDeEstado>
       )}
 
-      <ul className="mt-4 flex-1 divide-y divide-neutral-100">
+      <ul className="mt-4 flex-1 divide-y divide-borde-suave">
         {pedido.items.map((item) => (
           <li key={item.id} className="py-2.5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-base font-semibold text-neutral-900">
+                <p className="text-base font-bold">
                   {item.cantidad} × {item.nombre}
                 </p>
                 {item.categoriaNombre && (
-                  <p className="text-sm text-neutral-500">
+                  <p className="text-sm text-tinta-suave">
                     {item.categoriaNombre}
                   </p>
                 )}
                 {item.adicionales.length > 0 && (
-                  <p className="text-sm text-neutral-600">
+                  <p className="text-sm text-tinta-suave">
                     Con:{" "}
                     {item.adicionales
                       .map((adicional) => adicional.nombre)
@@ -503,21 +544,24 @@ function TarjetaPedido({
                   </p>
                 )}
                 {item.nota && (
-                  <p className="text-sm text-neutral-600 italic">
+                  <p className="text-sm text-tinta-suave italic">
                     “{item.nota}”
                   </p>
                 )}
               </div>
               {esNuevo ? (
-                <p className="shrink-0 text-base font-semibold text-neutral-700 tabular-nums">
+                <p className="shrink-0 text-base font-bold tabular-nums">
                   {formatearPrecio(item.subtotal)}
                 </p>
               ) : (
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${ESTADO_ITEM[item.estado].clase}`}
+                <Pastilla
+                  tono={ESTADO_ITEM[item.estado].tono}
+                  densidad="operativa"
+                  intensidad={ESTADO_ITEM[item.estado].intensidad}
+                  className="shrink-0"
                 >
                   {ESTADO_ITEM[item.estado].texto}
-                </span>
+                </Pastilla>
               )}
             </div>
 
@@ -526,31 +570,33 @@ function TarjetaPedido({
                 <div
                   role="group"
                   aria-label={`Cantidad de ${item.nombre}`}
-                  className="flex items-center gap-1 rounded-full bg-neutral-100 p-1"
+                  className="flex items-center gap-2"
                 >
-                  <button
+                  <Boton
+                    densidad="operativa"
+                    variante="secundario"
                     type="button"
                     onClick={() => onCambiarCantidad(item, item.cantidad - 1)}
                     disabled={ocupado || item.cantidad <= 1}
                     aria-label="Uno menos"
-                    className="h-9 w-9 rounded-full bg-white text-lg font-bold text-neutral-900 shadow-sm hover:bg-neutral-50 disabled:opacity-40"
-                  >
-                    −
-                  </button>
+                    icono={<span aria-hidden="true">−</span>}
+                  />
                   <span className="w-8 text-center text-base font-bold tabular-nums">
                     {item.cantidad}
                   </span>
-                  <button
+                  <Boton
+                    densidad="operativa"
+                    variante="secundario"
                     type="button"
                     onClick={() => onCambiarCantidad(item, item.cantidad + 1)}
                     disabled={ocupado || item.cantidad >= 99}
                     aria-label="Uno más"
-                    className="h-9 w-9 rounded-full bg-white text-lg font-bold text-neutral-900 shadow-sm hover:bg-neutral-50 disabled:opacity-40"
-                  >
-                    +
-                  </button>
+                    icono={<span aria-hidden="true">+</span>}
+                  />
                 </div>
-                <button
+                <Boton
+                  densidad="operativa"
+                  variante="texto"
                   type="button"
                   onClick={() => onCambiarCantidad(item, 0)}
                   disabled={ocupado || unicoItem}
@@ -559,101 +605,105 @@ function TarjetaPedido({
                       ? "Es el único producto: para sacarlo, rechazá el pedido"
                       : undefined
                   }
-                  className="rounded-lg px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:text-neutral-400 disabled:hover:bg-transparent"
                 >
                   Quitar
-                </button>
+                </Boton>
               </div>
             )}
           </li>
         ))}
       </ul>
 
-      <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-neutral-200 pt-3">
-        <span className="text-base font-semibold text-neutral-700">
+      <div className="mt-3 flex items-baseline justify-between gap-3 borde-t-operativa border-borde-suave pt-3">
+        <span className="text-base font-bold">
           {pedido.etapa === "en_cocina"
             ? `${pedido.listos} de ${pedido.items.length} listos`
             : "Total"}
         </span>
-        <span className="text-xl font-black text-neutral-900 tabular-nums">
+        <span className="text-xl font-extrabold tabular-nums">
           {formatearPrecio(pedido.total)}
         </span>
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800 ring-1 ring-red-200"
-        >
+        <CajaDeEstado tono="error" densidad="operativa" className="mt-3">
           {error}
-        </p>
+        </CajaDeEstado>
       )}
 
       <footer className="mt-4 space-y-2">
         {esNuevo && (
           <div className="grid grid-cols-3 gap-2">
-            <button
+            <Boton
+              densidad="operativa"
+              variante="secundario"
               type="button"
               onClick={onEditar}
               disabled={ocupado}
               aria-pressed={editando}
-              className="rounded-xl px-3 py-3 text-base font-semibold text-neutral-800 ring-1 ring-neutral-300 hover:bg-neutral-50 disabled:opacity-60"
             >
               {editando ? "Listo" : "Editar"}
-            </button>
-            <button
+            </Boton>
+            <Boton
+              densidad="operativa"
+              variante="peligro"
               type="button"
               onClick={onCancelar}
               disabled={ocupado}
-              className="rounded-xl px-3 py-3 text-base font-semibold text-red-700 ring-1 ring-red-300 hover:bg-red-50 disabled:opacity-60"
             >
               Rechazar
-            </button>
-            <button
+            </Boton>
+            <Boton
+              densidad="operativa"
               type="button"
               onClick={onAceptar}
               disabled={ocupado}
-              className="rounded-xl bg-green-600 px-3 py-3 text-base font-bold text-white hover:bg-green-700 disabled:opacity-60"
             >
               Aceptar
-            </button>
+            </Boton>
           </div>
         )}
 
         {pedido.etapa === "listo" && (
-          <button
+          /* El primario de la etapa: 58px y la única sombra dura de la
+             tarjeta. El azul de "listo" es el estado, no la acción. */
+          <Boton
+            densidad="operativa"
             type="button"
+            ancho="lleno"
             onClick={onEntregar}
             disabled={ocupado}
-            className="w-full rounded-xl bg-blue-600 px-4 py-3.5 text-lg font-bold text-white hover:bg-blue-700 disabled:opacity-60"
           >
             Marcar entregado
-          </button>
+          </Boton>
         )}
 
         <div className="flex flex-wrap gap-2">
           {pedido.mensajeLink && (
-            <button
+            <Boton
+              densidad="operativa"
+              variante="secundario"
               type="button"
               onClick={onCopiarLink}
-              className="flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold text-neutral-700 ring-1 ring-neutral-200 hover:bg-neutral-50"
+              className="flex-1"
             >
               Copiar link para el cliente
-            </button>
+            </Boton>
           )}
           {!esNuevo && (
-            <button
+            <Boton
+              densidad="operativa"
+              variante="texto"
               type="button"
               onClick={onCancelar}
               disabled={ocupado}
-              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
             >
               Cancelar pedido
-            </button>
+            </Boton>
           )}
         </div>
       </footer>
-    </article>
+    </Tarjeta>
   );
 }
 
@@ -670,45 +720,45 @@ function DialogoCancelar({
   const numero = pedido.numero ?? "—";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/40 p-4">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="titulo-cancelar"
-        aria-describedby="texto-cancelar"
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-      >
-        <h2 id="titulo-cancelar" className="text-xl font-bold text-neutral-900">
-          {esNuevo ? `¿Rechazar el pedido #${numero}?` : `¿Cancelar el pedido #${numero}?`}
-        </h2>
-        <p id="texto-cancelar" className="mt-2 text-base text-neutral-600">
-          {esNuevo
-            ? "No va a llegar a cocina."
-            : "Cocina lo deja de ver."}{" "}
-          No se puede deshacer.{" "}
-          {pedido.clienteNombre
-            ? `Avisale a ${pedido.clienteNombre} por WhatsApp.`
-            : "Avisale al cliente por WhatsApp."}
-        </p>
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            // El foco arranca en la opción que no hace nada irreversible.
-            autoFocus
-            onClick={onVolver}
-            className="rounded-xl px-4 py-2.5 text-base font-semibold text-neutral-700 ring-1 ring-neutral-300 hover:bg-neutral-50"
-          >
-            Volver
-          </button>
-          <button
-            type="button"
-            onClick={onConfirmar}
-            className="rounded-xl bg-red-600 px-4 py-2.5 text-base font-bold text-white hover:bg-red-700"
-          >
-            {esNuevo ? "Sí, rechazar" : "Sí, cancelar"}
-          </button>
-        </div>
+    /* Era una capa a mano: Escape sí, foco atrapado no, y el foco no volvía
+       a donde estaba. `Hoja` trae las tres, y su botón de cerrar **es** el
+       "Volver" — ahí arranca el foco, que es la opción que no hace nada
+       irreversible. */
+    <Hoja
+      densidad="operativa"
+      titulo={
+        esNuevo
+          ? `¿Rechazar el pedido #${numero}?`
+          : `¿Cancelar el pedido #${numero}?`
+      }
+      etiquetaCerrar="Volver sin cancelar"
+      onCerrar={onVolver}
+    >
+      <p className="text-base">
+        {esNuevo ? "No va a llegar a cocina." : "Cocina lo deja de ver."} No
+        se puede deshacer.{" "}
+        {pedido.clienteNombre
+          ? `Avisale a ${pedido.clienteNombre} por WhatsApp.`
+          : "Avisale al cliente por WhatsApp."}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <Boton
+          densidad="operativa"
+          variante="secundario"
+          type="button"
+          onClick={onVolver}
+        >
+          Volver
+        </Boton>
+        <Boton
+          densidad="operativa"
+          variante="peligro"
+          type="button"
+          onClick={onConfirmar}
+        >
+          {esNuevo ? "Sí, rechazar" : "Sí, cancelar"}
+        </Boton>
       </div>
-    </div>
+    </Hoja>
   );
 }

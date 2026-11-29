@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Boton } from "@/components/boton";
 import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Tarjeta } from "@/components/tarjeta";
 import {
   type IntensidadPastilla,
   Pastilla,
@@ -212,7 +213,7 @@ export default async function PaginaAdmin() {
       )}
 
       {comercios.length > 0 && (
-        <div className="overflow-x-auto rounded-interna border-borde-suave borde-interna bg-papel">
+        <Tarjeta densidad="interna" relleno="sin" className="overflow-x-auto">
           <table className="min-w-full divide-y divide-borde-suave text-sm">
             <thead className="bg-crema">
               <tr>
@@ -319,7 +320,7 @@ export default async function PaginaAdmin() {
               })}
             </tbody>
           </table>
-        </div>
+        </Tarjeta>
       )}
     </div>
   );

@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { Palanca } from "@/components/interruptor";
 import { cambiarDisponibilidad } from "@/lib/disponibilidad/actions";
 import type {
   ProductoDisponibilidad,
@@ -87,9 +90,9 @@ export function ListaDisponibilidad({
 
   if (todos.length === 0) {
     return (
-      <p className="rounded-2xl border-2 border-dashed border-neutral-200 px-6 py-14 text-center text-lg text-neutral-500">
+      <CajaDeEstado tono="vacio" densidad="operativa">
         {vacio}
-      </p>
+      </CajaDeEstado>
     );
   }
 
@@ -113,38 +116,24 @@ export function ListaDisponibilidad({
   return (
     <div className="space-y-6">
       {error && (
-        <p
-          role="alert"
-          className="rounded-2xl border-2 border-red-300 bg-red-50 px-4 py-3 text-base font-semibold text-red-800"
-        >
+        <CajaDeEstado tono="error" densidad="operativa">
           {error}
-        </p>
+        </CajaDeEstado>
       )}
 
-      <section
-        aria-labelledby="titulo-sin-stock"
-        className={`rounded-2xl border-2 p-4 ${
+      <CajaDeEstado
+        tono={agotados.length > 0 ? "error" : "exito"}
+        densidad="operativa"
+        titulo={
           agotados.length > 0
-            ? "border-red-300 bg-red-50"
-            : "border-green-200 bg-green-50"
-        }`}
-      >
-        <h2
-          id="titulo-sin-stock"
-          className={`text-xl font-black ${
-            agotados.length > 0 ? "text-red-900" : "text-green-900"
-          }`}
-        >
-          {agotados.length > 0
             ? `Sin stock ahora · ${agotados.length}`
-            : "Todo disponible"}
-        </h2>
+            : "Todo disponible"
+        }
+      >
         {agotados.length > 0 ? (
           <>
-            <p className="mt-1 text-base text-red-900">
-              No se pueden pedir. Si reponen, tocalos para que vuelvan a la
-              carta.
-            </p>
+            No se pueden pedir. Si reponen, tocalos para que vuelvan a la
+            carta.
             <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
               {agotados.map(({ producto, categoria, sector }) => (
                 <li key={producto.id}>
@@ -163,50 +152,45 @@ export function ListaDisponibilidad({
             </ul>
           </>
         ) : (
-          <p className="mt-1 text-base text-green-900">
-            No hay nada marcado sin stock.
-          </p>
+          "No hay nada marcado sin stock."
         )}
-      </section>
+      </CajaDeEstado>
 
-      <p className="text-base text-neutral-600">
+      <p className="text-base font-bold text-tinta-suave">
         Tocá un producto para marcarlo sin stock: deja de poder pedirse
         enseguida, en el salón y en la página del local. Al cerrar la caja
         vuelve todo a estar disponible.
       </p>
 
       {todos.length >= MINIMO_PARA_BUSCAR && (
-        <div>
-          <label htmlFor="buscar-producto" className="sr-only">
-            Buscar producto
-          </label>
-          <input
-            id="buscar-producto"
-            type="search"
-            value={busqueda}
-            onChange={(evento) => setBusqueda(evento.target.value)}
-            placeholder="Buscar producto o categoría…"
-            autoComplete="off"
-            className="w-full rounded-2xl border-2 border-neutral-300 bg-white px-4 py-3.5 text-lg text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
-          />
-        </div>
+        <Campo
+          id="buscar-producto"
+          densidad="operativa"
+          etiqueta="Buscar producto"
+          etiquetaOculta
+          type="search"
+          value={busqueda}
+          onChange={(evento) => setBusqueda(evento.target.value)}
+          placeholder="Buscar producto o categoría…"
+          autoComplete="off"
+        />
       )}
 
       {sectoresVisibles.length === 0 ? (
-        <p className="py-10 text-center text-lg text-neutral-500">
+        <p className="py-10 text-center text-base font-bold text-tinta-suave">
           No hay productos que coincidan con “{busqueda.trim()}”.
         </p>
       ) : (
         sectoresVisibles.map((sector) => (
           <section key={sector.id} aria-label={sector.nombre} className="space-y-5">
             {mostrarSectores && (
-              <h2 className="border-b-2 border-neutral-200 pb-2 text-2xl font-black text-neutral-900">
+              <h2 className="borde-b-operativa border-borde-suave pb-2 font-display text-xl uppercase">
                 {sector.nombre}
               </h2>
             )}
             {sector.categorias.map((categoria) => (
               <div key={categoria.id} className="space-y-2">
-                <h3 className="text-base font-bold tracking-wide text-neutral-500 uppercase">
+                <h3 className="text-sm font-bold tracking-wide text-tinta-suave uppercase">
                   {categoria.nombre}
                 </h3>
                 <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -249,44 +233,36 @@ function FilaProducto({
       role="switch"
       aria-checked={!sinStock}
       onClick={onAlternar}
-      className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${
-        sinStock
-          ? "border-red-300 bg-white active:bg-red-50"
-          : "border-neutral-200 bg-white active:bg-neutral-50"
+      // El borde semántico es la excepción de la sección 3: una fila sin
+      // stock se tiene que poder barrer con la vista en una lista larga, y
+      // acá el borde es lo único que ocupa todo el alto de la fila.
+      className={`flex min-h-[var(--alto-operativa)] w-full items-center justify-between gap-3 rounded-chapa borde-operativa bg-papel px-4 py-3 text-left transition active:bg-crema ${
+        sinStock ? "border-error-texto" : "border-tinta"
       }`}
     >
       <span className="min-w-0">
         <span
-          className={`block text-lg leading-snug font-semibold ${
-            sinStock ? "text-neutral-500 line-through decoration-2" : "text-neutral-900"
+          className={`block text-base leading-snug font-bold ${
+            sinStock ? "text-tinta-suave line-through decoration-2" : "text-tinta"
           }`}
         >
           {nombre}
         </span>
         {detalle && (
-          <span className="block text-sm text-neutral-500">{detalle}</span>
+          <span className="block text-sm text-tinta-suave">{detalle}</span>
         )}
       </span>
       <span className="flex shrink-0 items-center gap-3">
+        {/* La palabra, y no solo el color ni solo la palanca: es la regla 2
+            de la sección 8. */}
         <span
           className={`text-base font-bold ${
-            sinStock ? "text-red-700" : "text-green-700"
+            sinStock ? "text-error-texto" : "text-exito-texto"
           }`}
         >
           {sinStock ? "Sin stock" : "Hay"}
         </span>
-        <span
-          aria-hidden="true"
-          className={`relative inline-flex h-10 w-18 items-center rounded-full transition-colors ${
-            sinStock ? "bg-neutral-300" : "bg-green-600"
-          }`}
-        >
-          <span
-            className={`absolute h-8 w-8 rounded-full bg-white shadow transition-transform ${
-              sinStock ? "translate-x-1" : "translate-x-9"
-            }`}
-          />
-        </span>
+        <Palanca prendido={!sinStock} densidad="operativa" tono="exito" />
       </span>
     </button>
   );

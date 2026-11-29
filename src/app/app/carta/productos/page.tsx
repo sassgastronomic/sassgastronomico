@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 
 import { Boton } from "@/components/boton";
 import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Interruptor } from "@/components/interruptor";
 import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -245,7 +247,7 @@ export default async function PaginaProductos({
                   Todavía no hay productos en esta categoría.
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-interna border-borde-suave borde-interna bg-papel">
+                <Tarjeta densidad="interna" relleno="sin" className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-borde-suave text-sm">
                     <thead className="bg-crema">
                       <tr>
@@ -332,14 +334,28 @@ export default async function PaginaProductos({
                               <form
                                 action={alternarSinStock.bind(null, producto.id)}
                               >
-                                <Boton
+                                {/* Un estado que se alterna, así que es un
+                                    `Interruptor` y no un `Boton`: el lector
+                                    de pantalla anuncia "activado /
+                                    desactivado" por el `aria-checked`, que
+                                    con un botón no pasaba.
+
+                                    La palabra es fija ("Sin stock") y no
+                                    cambia con el estado, al revés de lo que
+                                    hacía antes. Es lo que hace que el nombre
+                                    accesible coincida con el texto visible:
+                                    un interruptor se llama por lo que
+                                    controla y su posición dice si está
+                                    puesto. Lo que cambia es el tono —ámbar
+                                    prendido, apagado si no— y la palanca. */}
+                                <Interruptor
                                   densidad="interna"
-                                  variante="secundario"
                                   type="submit"
-                                  aria-pressed={producto.sinStock}
+                                  prendido={producto.sinStock}
+                                  tono="aviso"
                                 >
-                                  {producto.sinStock ? "Sin stock" : "Con stock"}
-                                </Boton>
+                                  Sin stock
+                                </Interruptor>
                               </form>
                             </td>
                             <td className="px-4 py-3">
@@ -383,7 +399,7 @@ export default async function PaginaProductos({
                       })}
                     </tbody>
                   </table>
-                </div>
+                </Tarjeta>
               )}
             </div>
           );
