@@ -24,41 +24,41 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 type Densidad = "cliente" | "operativa" | "interna";
 
 /**
- * Lo que cambia entre audiencias.
+ * **El ancho decide si ocupa todo, no la densidad.** A pantalla completa en
+ * anchos de celular, donde una tarjeta centrada con velo alrededor
+ * desperdicia la mitad de la pantalla; tarjeta centrada de `sm` para
+ * arriba, en las tres densidades.
  *
- * Cliente y operativa van a pantalla completa: se usan en un celular, donde
- * una tarjeta centrada con velo alrededor desperdicia la mitad de la
- * pantalla. Interna va como tarjeta centrada sobre el velo, porque ahí la
- * pantalla es una compu y detrás de la hoja hay contexto que conviene seguir
- * viendo.
+ * La regla vieja ataba el "pantalla completa" a cliente y operativa, y eso
+ * se rompía en el primer monitor: la confirmación de cerrar caja tapaba la
+ * pantalla entera, con el contenido apretado arriba y los dos botones
+ * estirados a lo ancho. La densidad no sabe en qué pantalla está.
+ *
+ * Lo que sí cambia por densidad es el **tamaño del contenido**: el título,
+ * el ancho del borde, el separador del encabezado y hasta dónde puede
+ * crecer la tarjeta — cliente tiene la letra más grande, así que necesita
+ * algo más de ancho para que un título de display no corte en tres líneas.
  */
 const DENSIDAD: Record<
   Densidad,
-  {
-    contenedor: string;
-    tarjeta: string;
-    titulo: string;
-    borde: string;
-    separador: string;
-  }
+  { tarjeta: string; titulo: string; borde: string; separador: string }
 > = {
   cliente: {
-    contenedor: "inset-0",
-    tarjeta: "h-full w-full rounded-chapa bg-papel",
+    tarjeta: "sm:max-w-xl",
     titulo: "font-display text-display-sm uppercase",
     borde: "borde-cliente border-tinta",
     separador: "borde-b-cliente border-tinta",
   },
   operativa: {
-    contenedor: "inset-0",
-    tarjeta: "h-full w-full rounded-chapa bg-papel",
+    tarjeta: "sm:max-w-lg",
     titulo: "font-display text-xl uppercase",
     borde: "borde-operativa border-tinta",
     separador: "borde-b-operativa border-tinta",
   },
   interna: {
-    contenedor: "inset-0 flex items-center justify-center p-4",
-    tarjeta: "max-h-full w-full max-w-lg rounded-interna bg-papel",
+    // El único radio que vuelve al cerrar la pantalla completa: en celular
+    // la hoja llega a los cuatro bordes y ahí el canto es recto igual.
+    tarjeta: "sm:max-w-lg sm:rounded-interna",
     titulo: "text-lg font-extrabold",
     borde: "borde-interna border-borde-suave",
     separador: "borde-b-interna border-borde-suave",
@@ -174,14 +174,19 @@ export function Hoja({
       onClick={(evento) => {
         if (evento.target === evento.currentTarget) onCerrar();
       }}
-      className={`fixed z-hoja bg-velo ${d.contenedor}`}
+      // Debajo de `sm` no hay `items-*`, así que el `stretch` por defecto
+      // hace que la tarjeta llene la altura: no queda velo alrededor y el
+      // clic afuera no existe, que es lo correcto ahí. De `sm` para arriba
+      // el `p-4` deja un marco de velo clickeable alrededor de la tarjeta,
+      // que es lo que hace que "cerrar haciendo clic afuera" tenga un afuera.
+      className="fixed z-hoja inset-0 flex justify-center bg-velo sm:items-center sm:p-4"
     >
       <div
         ref={refTarjeta}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
-        className={`flex flex-col overflow-hidden ${d.tarjeta} ${d.borde} ${className ?? ""}`}
+        className={`flex h-full w-full flex-col overflow-hidden rounded-chapa bg-papel sm:h-auto sm:max-h-full ${d.tarjeta} ${d.borde} ${className ?? ""}`}
       >
         <div
           className={`flex shrink-0 items-start justify-between gap-4 px-4 py-3 ${d.separador}`}

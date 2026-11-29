@@ -13,7 +13,8 @@ Si algo de lo que describe este documento cambia (una carpeta se reorganiza, un 
 5. [Trampa conocida: el reset del formulario](#trampa-conocida-el-reset-del-formulario-se-come-el-select-el-radio-y-el-checkbox)
 6. [Modelo de acceso](#modelo-de-acceso)
 7. [Trampa conocida: Realtime se suscribe como anónimo](#trampa-conocida-realtime-se-suscribe-como-anónimo)
-8. [Guía de diagnóstico](#guía-de-diagnóstico)
+8. [Trampa conocida: el valor optimista que se limpia a mano](#trampa-conocida-el-valor-optimista-que-se-limpia-a-mano)
+9. [Guía de diagnóstico](#guía-de-diagnóstico)
 
 ---
 
@@ -449,6 +450,63 @@ npx supabase db query --linked "select entity::text, claims_role::text, claims->
 ```
 
 Si `claims_role` es `anon` y `usuario` está vacío, es esto. Tiene que decir `authenticated` con el id del usuario logueado.
+
+---
+
+## Trampa conocida: el valor optimista que se limpia a mano
+
+El síntoma era un parpadeo: en `/app/mesas`, al tocar el interruptor de
+"Pedido por QR en la mesa", el bloque entero con el link y el botón de copiar
+desaparecía y volvía a aparecer, y el interruptor se veía un instante en su
+posición anterior.
+
+La causa no era el render ni la Server Action, sino **el momento en que se
+descarta el valor optimista**. El patrón era este:
+
+```tsx
+const [optimista, setOptimista] = useState<boolean | null>(null);
+const prendido = optimista ?? activo; // `activo` viene por props
+
+iniciarTransicion(async () => {
+  const resultado = await cambiarQrMesa(siguiente);
+  setOptimista(null); // ← acá
+  if (!resultado.ok) setError(resultado.error);
+});
+```
+
+`setOptimista(null)` corre apenas vuelve la acción, pero **las props nuevas
+llegan en un render posterior**: la Server Action hace `revalidatePath` y el
+payload del servidor se aplica después. Entre los dos queda al menos una
+pasada donde `optimista` ya es `null` y `activo` todavía es el valor viejo,
+así que la pantalla muestra el estado anterior por un frame. Si de ese valor
+cuelga un `{prendido && …}`, el bloque se desmonta y se vuelve a montar.
+
+**El arreglo es no limpiarlo a mano:**
+
+```tsx
+const [prendido, aplicarOptimista] = useOptimistic(
+  activo,
+  (_actual, siguiente: boolean) => siguiente,
+);
+
+iniciarTransicion(async () => {
+  aplicarOptimista(siguiente);
+  const resultado = await cambiarQrMesa(siguiente);
+  if (!resultado.ok) setError(resultado.error);
+});
+```
+
+`useOptimistic` sostiene el valor **hasta que la transición termina**, y la
+revalidación entra en esa misma transición, así que no hay ventana
+intermedia. Dos condiciones para que funcione: `aplicarOptimista` tiene que
+llamarse **adentro** de la transición, y el valor base tiene que ser el de
+las props (no una copia en estado), porque es lo que React usa cuando
+descarta el optimista.
+
+**La regla para el resto del proyecto:** cualquier pantalla que muestre un
+valor del servidor de forma optimista va con `useOptimistic` y no con un
+`useState` que se limpie a mano. Hoy son dos, `interruptor-qr.tsx` y
+`components/disponibilidad/lista-disponibilidad.tsx`.
 
 ---
 

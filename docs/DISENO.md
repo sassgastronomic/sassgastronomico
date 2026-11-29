@@ -212,6 +212,7 @@ campos dejen de escribir sus clases a mano.
 | `--borde-cliente` | `3px` |
 | `--borde-operativa` | `2px` |
 | `--borde-interna` | `1px` |
+| `--borde-perilla` | `2px` |
 | `--shadow-chapa` | `4px 4px 0 var(--color-tinta)` |
 | `--shadow-chapa-sm` | `3px 3px 0 var(--color-tinta)` |
 
@@ -247,6 +248,20 @@ Los tres anchos de borde se consumen como clase (`borde-cliente`,
 `globals.css`: `--borde-*` no cae en ningún namespace de Tailwind, así que sin
 eso había que escribir `[border-width:var(--borde-cliente)]` en cada
 superficie.
+
+`--borde-perilla` es el único ancho de borde que **no** es de densidad, y
+por eso está aparte: su trabajo no es decir de qué audiencia es la pieza sino
+separar dos superficies que se tocan, la perilla del interruptor y su riel.
+Con el ancho de la interna (1px) no se distinguía en pantalla. Vale saber
+contra qué contrasta: sobre el riel ámbar el aro queda en 9.7:1 y se lee
+nítido —que es el caso para el que existe, porque una perilla de papel sobre
+mostaza es 1.9:1 y desaparece— y sobre los rieles oscuros queda en 1.8:1 y se
+funde con el riel, donde no hace falta porque la perilla ya tiene 10:1 contra
+el fondo.
+
+Los cuatro anchos se consumen con **una sola regla funcional**
+(`@utility borde-*`), no con una por nombre: `borde-cliente`,
+`borde-operativa`, `borde-interna` y `borde-perilla` salen de ahí.
 
 Para un borde de un solo lado —un separador, el pie de un encabezado, el
 costado de un lateral— hay cuatro utilidades funcionales más, que toman el
@@ -448,13 +463,37 @@ Reemplaza 10 lugares con 7 cadenas y dos patrones de fondo distintos, con
 `z-50` y `z-60` sin regla escrita.
 
 - Un único `z-index`, definido como token.
-- Fondo: `tinta` al 60% en cliente y operativa; en interna, tarjeta centrada
-  sobre el mismo velo.
+- Fondo: `--color-velo`, que es `tinta` al 60%, en las tres densidades.
 - Encabezado con título, botón de cerrar con `aria-label`, y el contenido con
   scroll propio.
-- Cierra con Escape y con clic en el velo. El foco queda atrapado adentro.
+- Cierra con Escape, con el botón de cerrar y con clic en el velo. El foco
+  queda atrapado adentro y vuelve a donde estaba al cerrar.
 
-### 4.5 `Pastilla`
+**El ancho decide si ocupa todo, no la densidad.** A pantalla completa en
+anchos de celular; tarjeta centrada sobre el velo de `sm` para arriba, en las
+tres densidades.
+
+Esta regla estaba mal escrita hasta el paso 9: decía "en cliente y operativa,
+a pantalla completa", atando el tamaño a la audiencia. Se rompió en el primer
+monitor —la confirmación de cerrar caja tapaba la pantalla entera, con el
+contenido apretado arriba y los dos botones estirados a lo ancho— y el motivo
+es que **la densidad no sabe en qué pantalla está**: la operativa se usa en
+un celular y también en la compu del mostrador. El ancho de la ventana sí lo
+sabe.
+
+Lo que cambia por densidad es el **tamaño del contenido**: el título, el
+ancho del borde, el separador del encabezado y hasta dónde puede crecer la
+tarjeta (cliente llega a `max-w-xl` porque su título va en display de 26px y
+con menos corta en tres líneas; operativa e interna, a `max-w-lg`). El radio
+vuelve en interna recién de `sm` para arriba: en celular la hoja llega a los
+cuatro bordes y ahí el canto es recto igual.
+
+El clic en el velo **necesita que haya velo**: debajo de `sm` la tarjeta
+ocupa todo y no hay afuera, así que ahí cierran Escape y el botón. De `sm`
+para arriba el contenedor deja un marco de 16px alrededor de la tarjeta, y
+ese marco es el afuera.
+
+### 4.5 `Pastilla`### 4.5 `Pastilla`
 
 Reemplaza la misma cadena copiada en cuatro listados: usuarios, zonas,
 comercios y el dueño de un comercio.
@@ -566,10 +605,27 @@ variantes a propósito.
 - `type="submit"` lo deja vivir adentro de un `<form action={...}>`, donde el
   cambio lo hace la Server Action. Ahí no lleva `onAlternar`, y el tipo lo
   exige al revés también: un `type="button"` sin handler no haría nada.
-- `children` es la palabra visible al lado de la palanca. **Es fija, no
-  cambia con el estado**: un interruptor se llama por lo que controla y su
-  posición dice si está puesto. Así el nombre accesible coincide con el texto
-  visible, que es lo que pide "Label in Name".
+- `children` es la palabra visible al lado de la palanca, y **puede
+  aparecer en un solo estado**. Es lo que hace el "Sin stock" del listado de
+  productos: con la palabra fija en los dos, el dueño que recorría su carta
+  leía "Sin stock" diez veces seguidas y parecía que no tenía nada. Cuando
+  hay stock lo dicen el encabezado de la columna y la posición de la palanca.
+  La regla 2 de la sección 8 se sigue cumpliendo porque **cuando el estado
+  importa hay palabra**, y en el tono.
+- **El nombre accesible y el texto visible son dos cosas distintas, y por eso
+  van en props distintas.** El nombre va en `etiqueta` y se queda fijo
+  ("Sin stock: Milanesa"), porque un control no puede cambiar de nombre según
+  su estado; el texto visible va en `children` y puede aparecer y
+  desaparecer. El nombre contiene al texto visible cuando hay texto visible,
+  que es lo que pide "Label in Name".
+- `cargando` prende la franja de la sección 6 en el borde de abajo del
+  control y lo deja inerte, sin cambiarlo de tamaño. Es para el interruptor
+  que vive en una transición del cliente —el del QR— donde la palanca ya se
+  ve en la posición nueva y sin la franja no habría ninguna señal de que
+  todavía falta confirmar.
+- El alto mínimo de la densidad va **siempre**, también cuando no hay
+  palabra: es el blanco de toque, y un riel de 28px en una fila de tabla es
+  menos de lo que pide la regla 5.
 - La perilla lleva borde `tinta` en los cinco tonos. Sobre el esmalte oscuro
   alcanzaba el contraste del papel, pero `aviso` es mostaza y ahí una perilla
   de papel sin borde se pierde.
@@ -767,6 +823,15 @@ ir en cualquier momento después del 7.
   salidas son un componente `Solapa` —que además podría llevar el
   `role="tab"` y el `aria-selected`, que hoy cada pantalla escribe— o separar
   la sombra de la variante en `Boton`.
+
+  **Cuando se construya `Solapa`, el contador va adentro del componente**, no
+  como un número suelto al lado. El caso que lo justifica: un cliente
+  pregunta por su pedido y el del mostrador tiene que ver de un vistazo que
+  hay cuatro esperando en "Listos" sin entrar a mirar. Y tiene que anunciarse
+  bien: hoy el número es una `Pastilla` adentro del `<button>`, así que un
+  lector de pantalla lee "Listos para entregar 4" sin decir qué es ese 4. El
+  componente tiene que resolver que se lea como "Listos para entregar, 4
+  pedidos".
 - **El destructivo de poca jerarquía.** La sección 4.2 tiene `peligro` como
   variante **con fondo**, y eso está bien para el botón que rechaza un pedido
   entre otros dos. Pero hay dos acciones destructivas que no merecen ese

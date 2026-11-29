@@ -133,6 +133,14 @@
   --borde-cliente: 3px;
   --borde-operativa: 2px;
   --borde-interna: 1px;
+  /* El aro de la perilla del interruptor, y el único borde que no es de
+     densidad: su trabajo es separar la perilla del riel, dos superficies
+     que se tocan. Con el ancho de la interna (1px) no se veía. Vale
+     recordar contra qué contrasta: sobre el riel ámbar el aro queda en
+     9.7:1 y se lee nítido, que es el caso para el que existe; sobre los
+     rieles oscuros queda en 1.8:1 y se funde con el riel, pero ahí la
+     perilla de papel ya tiene 10:1 contra el fondo y no necesita ayuda. */
+  --borde-perilla: 2px;
 
   /* Altos mínimos clickeables. La regla 5 de la sección 8 pide 44px como
      piso en cliente y operativa; estos son los de la tabla de densidades,
@@ -194,16 +202,13 @@
    lugar.
    --------------------------------------------------------------------- */
 
-@utility borde-cliente {
-  border-width: var(--borde-cliente);
-}
-
-@utility borde-operativa {
-  border-width: var(--borde-operativa);
-}
-
-@utility borde-interna {
-  border-width: var(--borde-interna);
+/* Una sola regla funcional en vez de una por densidad: `borde-cliente`,
+   `borde-operativa`, `borde-interna` y `borde-perilla` salen todas de acá,
+   igual que las de un solo lado más abajo. Un nombre sin token detrás
+   (`borde-nada`) no genera ninguna clase, así que un error de tipeo se ve
+   en la pantalla y no pasa silencioso. */
+@utility borde-* {
+  border-width: --value(--borde-*);
 }
 
 /* ---------------------------------------------------------------------

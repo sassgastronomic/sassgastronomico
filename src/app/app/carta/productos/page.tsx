@@ -221,189 +221,219 @@ export default async function PaginaProductos({
         </CajaDeEstado>
       )}
 
-      {resultado.error === null &&
-        resultado.categorias.map((categoria) => {
-          const productos =
-            resultado.productosPorCategoria.get(categoria.id) ?? [];
+      {/* **Una sola tabla para todo el listado, no una por categoría.** Antes
+          cada categoría armaba su propia `<table>` y cada tabla calculaba
+          sus anchos sola, así que "Precio", "Sector", "Estado", "Stock" y
+          "Orden" caían en lugares distintos en cada bloque: al recorrer la
+          pantalla de arriba abajo, los interruptores y las flechas
+          zigzagueaban.
 
-          return (
-            <div key={categoria.id} className="space-y-3">
-              <h2 className="text-sm font-bold text-tinta">
-                {categoria.nombre}
-                {!categoria.activo && (
-                  <Pastilla tono="aviso" densidad="interna" className="ml-2">
-                    Categoría inactiva
-                  </Pastilla>
+          Con una tabla el navegador reparte los anchos una vez y valen para
+          todas las filas, sin anchos fijos escritos a mano que haya que
+          volver a ajustar cuando entre una columna. Cada categoría es un
+          `<tbody>` con su fila de encabezado, que además arregla algo que no
+          se veía: antes los seis encabezados de columna se repetían por
+          categoría y un lector de pantalla los leía de nuevo en cada bloque.
+          Ahora se leen una vez, y el nombre de la categoría es un
+          `scope="rowgroup"`, que es lo que corresponde a un título que manda
+          sobre un grupo de filas. */}
+      {resultado.error === null && resultado.categorias.length > 0 && (
+        <Tarjeta densidad="interna" relleno="sin" className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead className="bg-crema">
+              <tr>
+                {["Nombre", "Precio", "Sector", "Estado", "Stock", "Orden"].map(
+                  (columna) => (
+                    <th
+                      key={columna}
+                      scope="col"
+                      className="px-4 py-3 text-left font-medium text-tinta-suave"
+                    >
+                      {columna}
+                    </th>
+                  ),
                 )}
-                {categoria.activo && !categoria.sectorActivo && (
-                  <Pastilla tono="aviso" densidad="interna" className="ml-2">
-                    Sector inactivo
-                  </Pastilla>
-                )}
-              </h2>
+              </tr>
+            </thead>
 
-              {productos.length === 0 ? (
-                <p className="text-sm text-tinta-suave">
-                  Todavía no hay productos en esta categoría.
-                </p>
-              ) : (
-                <Tarjeta densidad="interna" relleno="sin" className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-borde-suave text-sm">
-                    <thead className="bg-crema">
-                      <tr>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-left font-medium text-tinta-suave"
+            {resultado.categorias.map((categoria) => {
+              const productos =
+                resultado.productosPorCategoria.get(categoria.id) ?? [];
+
+              return (
+                <tbody
+                  key={categoria.id}
+                  className="divide-y divide-borde-suave borde-t-interna border-borde-suave"
+                >
+                  <tr>
+                    <th
+                      scope="rowgroup"
+                      colSpan={6}
+                      className="px-4 pt-4 pb-2 text-left text-sm font-bold text-tinta"
+                    >
+                      {categoria.nombre}
+                      {!categoria.activo && (
+                        <Pastilla
+                          tono="aviso"
+                          densidad="interna"
+                          className="ml-2"
                         >
-                          Nombre
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-left font-medium text-tinta-suave"
+                          Categoría inactiva
+                        </Pastilla>
+                      )}
+                      {categoria.activo && !categoria.sectorActivo && (
+                        <Pastilla
+                          tono="aviso"
+                          densidad="interna"
+                          className="ml-2"
                         >
-                          Precio
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-left font-medium text-tinta-suave"
+                          Sector inactivo
+                        </Pastilla>
+                      )}
+                    </th>
+                  </tr>
+
+                  {productos.length === 0 ? (
+                    /* Vacío en línea (sección 4.3): la pantalla cargó bien y
+                       tiene otras categorías con productos. */
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-4 pb-3 text-sm text-tinta-suave"
+                      >
+                        Todavía no hay productos en esta categoría.
+                      </td>
+                    </tr>
+                  ) : (
+                    productos.map((producto, indice) => {
+                      const hrefEditar = `/app/carta/productos/${producto.id}`;
+                      const esPrimero = indice === 0;
+                      const esUltimo = indice === productos.length - 1;
+                      return (
+                        <tr
+                          key={producto.id}
+                          className="transition-colors hover:bg-crema"
                         >
-                          Sector
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-left font-medium text-tinta-suave"
-                        >
-                          Estado
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-left font-medium text-tinta-suave"
-                        >
-                          Stock
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-left font-medium text-tinta-suave"
-                        >
-                          Orden
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-borde-suave">
-                      {productos.map((producto, indice) => {
-                        const hrefEditar = `/app/carta/productos/${producto.id}`;
-                        const esPrimero = indice === 0;
-                        const esUltimo = indice === productos.length - 1;
-                        return (
-                          <tr key={producto.id} className="transition-colors hover:bg-crema">
-                            <td className="p-0">
-                              <Link
-                                href={hrefEditar}
-                                className="block px-4 py-3 font-medium transition-colors hover:text-esmalte"
+                          <td className="p-0">
+                            <Link
+                              href={hrefEditar}
+                              className="block px-4 py-3 font-medium transition-colors hover:text-esmalte"
+                            >
+                              {producto.nombre}
+                            </Link>
+                          </td>
+                          <td className="p-0">
+                            <Link
+                              href={hrefEditar}
+                              className="block px-4 py-3 text-tinta-suave"
+                            >
+                              {formateadorPrecio.format(producto.precio)}
+                            </Link>
+                          </td>
+                          <td className="p-0">
+                            <Link
+                              href={hrefEditar}
+                              className="block px-4 py-3 text-tinta-suave"
+                            >
+                              {producto.sector}
+                            </Link>
+                          </td>
+                          <td className="p-0">
+                            <Link
+                              href={hrefEditar}
+                              className="block px-4 py-3"
+                            >
+                              <Pastilla
+                                tono={producto.activo ? "exito" : "neutro"}
+                                densidad="interna"
                               >
-                                {producto.nombre}
-                              </Link>
-                            </td>
-                            <td className="p-0">
-                              <Link
-                                href={hrefEditar}
-                                className="block px-4 py-3 text-tinta-suave"
+                                {producto.activo ? "Activo" : "Inactivo"}
+                              </Pastilla>
+                            </Link>
+                          </td>
+                          <td className="px-4 py-3">
+                            <form
+                              action={alternarSinStock.bind(null, producto.id)}
+                            >
+                              {/* Un estado que se alterna, así que es un
+                                  `Interruptor` y no un `Boton`: el lector de
+                                  pantalla anuncia "activado / desactivado"
+                                  por el `aria-checked`.
+
+                                  **La palabra visible aparece solo cuando el
+                                  producto está sin stock.** Con la palabra
+                                  fija en los dos estados, el dueño que
+                                  recorría su carta leía "Sin stock" diez
+                                  veces seguidas y parecía que no tenía nada.
+                                  Cuando hay stock lo dicen el encabezado de
+                                  la columna y la posición de la palanca; la
+                                  regla 2 de la sección 8 se sigue cumpliendo
+                                  porque cuando el estado importa hay palabra,
+                                  y en ámbar.
+
+                                  El **nombre accesible** no se mueve: va en
+                                  `etiqueta` y es siempre "Sin stock: <el
+                                  producto>", que contiene al texto visible
+                                  cuando hay texto visible. Eso es lo que pide
+                                  "Label in Name", y es la razón por la que
+                                  las dos cosas están separadas. */}
+                              <Interruptor
+                                densidad="interna"
+                                type="submit"
+                                prendido={producto.sinStock}
+                                tono="aviso"
+                                etiqueta={`Sin stock: ${producto.nombre}`}
                               >
-                                {formateadorPrecio.format(producto.precio)}
-                              </Link>
-                            </td>
-                            <td className="p-0">
-                              <Link
-                                href={hrefEditar}
-                                className="block px-4 py-3 text-tinta-suave"
-                              >
-                                {producto.sector}
-                              </Link>
-                            </td>
-                            <td className="p-0">
-                              <Link href={hrefEditar} className="block px-4 py-3">
-                                <Pastilla
-                                  tono={producto.activo ? "exito" : "neutro"}
-                                  densidad="interna"
-                                >
-                                  {producto.activo ? "Activo" : "Inactivo"}
-                                </Pastilla>
-                              </Link>
-                            </td>
-                            <td className="px-4 py-3">
+                                {producto.sinStock ? "Sin stock" : null}
+                              </Interruptor>
+                            </form>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex gap-1">
                               <form
-                                action={alternarSinStock.bind(null, producto.id)}
+                                action={moverProducto.bind(
+                                  null,
+                                  producto.id,
+                                  "arriba",
+                                )}
                               >
-                                {/* Un estado que se alterna, así que es un
-                                    `Interruptor` y no un `Boton`: el lector
-                                    de pantalla anuncia "activado /
-                                    desactivado" por el `aria-checked`, que
-                                    con un botón no pasaba.
-
-                                    La palabra es fija ("Sin stock") y no
-                                    cambia con el estado, al revés de lo que
-                                    hacía antes. Es lo que hace que el nombre
-                                    accesible coincida con el texto visible:
-                                    un interruptor se llama por lo que
-                                    controla y su posición dice si está
-                                    puesto. Lo que cambia es el tono —ámbar
-                                    prendido, apagado si no— y la palanca. */}
-                                <Interruptor
+                                <Boton
                                   densidad="interna"
+                                  variante="secundario"
                                   type="submit"
-                                  prendido={producto.sinStock}
-                                  tono="aviso"
-                                >
-                                  Sin stock
-                                </Interruptor>
+                                  disabled={esPrimero}
+                                  aria-label={`Subir ${producto.nombre}`}
+                                  icono={<span aria-hidden="true">↑</span>}
+                                />
                               </form>
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex gap-1">
-                                <form
-                                  action={moverProducto.bind(
-                                    null,
-                                    producto.id,
-                                    "arriba",
-                                  )}
-                                >
-                                  <Boton
-                                    densidad="interna"
-                                    variante="secundario"
-                                    type="submit"
-                                    disabled={esPrimero}
-                                    aria-label={`Subir ${producto.nombre}`}
-                                    icono={<span aria-hidden="true">↑</span>}
-                                  />
-                                </form>
-                                <form
-                                  action={moverProducto.bind(
-                                    null,
-                                    producto.id,
-                                    "abajo",
-                                  )}
-                                >
-                                  <Boton
-                                    densidad="interna"
-                                    variante="secundario"
-                                    type="submit"
-                                    disabled={esUltimo}
-                                    aria-label={`Bajar ${producto.nombre}`}
-                                    icono={<span aria-hidden="true">↓</span>}
-                                  />
-                                </form>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </Tarjeta>
-              )}
-            </div>
-          );
-        })}
+                              <form
+                                action={moverProducto.bind(
+                                  null,
+                                  producto.id,
+                                  "abajo",
+                                )}
+                              >
+                                <Boton
+                                  densidad="interna"
+                                  variante="secundario"
+                                  type="submit"
+                                  disabled={esUltimo}
+                                  aria-label={`Bajar ${producto.nombre}`}
+                                  icono={<span aria-hidden="true">↓</span>}
+                                />
+                              </form>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              );
+            })}
+          </table>
+        </Tarjeta>
+      )}
     </div>
   );
 }

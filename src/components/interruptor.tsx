@@ -61,7 +61,6 @@ const DENSIDAD: Record<
     riel: string;
     perilla: string;
     corrida: string;
-    borde: string;
     texto: string;
     alto: string;
   }
@@ -70,7 +69,6 @@ const DENSIDAD: Record<
     riel: "h-9 w-16 borde-cliente",
     perilla: "h-6 w-6",
     corrida: "translate-x-8",
-    borde: "borde-cliente",
     texto: "text-base font-bold uppercase tracking-wide",
     alto: "min-h-[var(--alto-cliente)]",
   },
@@ -78,7 +76,6 @@ const DENSIDAD: Record<
     riel: "h-10 w-18 borde-operativa",
     perilla: "h-7 w-7",
     corrida: "translate-x-9",
-    borde: "borde-operativa",
     texto: "text-base font-bold",
     alto: "min-h-[var(--alto-operativa)]",
   },
@@ -86,7 +83,6 @@ const DENSIDAD: Record<
     riel: "h-7 w-12 borde-interna",
     perilla: "h-5 w-5",
     corrida: "translate-x-6",
-    borde: "borde-interna",
     texto: "text-sm font-medium",
     alto: "min-h-[var(--alto-interna)]",
   },
@@ -122,12 +118,19 @@ export function Palanca({
         prendido ? TONO[tono].riel : "bg-apagado"
       }`}
     >
-      {/* La perilla lleva su propio borde `tinta`. Sobre el esmalte oscuro
-          bastaba el contraste del papel, pero `aviso` es mostaza: ahí una
-          perilla de papel sin borde se pierde. Un borde en los cinco tonos
-          es una regla menos que recordar. */}
+      {/* El aro de la perilla va en `--borde-perilla` (2px) y **no** en el
+          borde de la densidad: con el 1px de la interna no se distinguía en
+          pantalla. Es el único borde del sistema que no sigue a la
+          audiencia, porque su trabajo no es decir de qué densidad es la
+          pieza sino separar dos superficies que se tocan.
+
+          Sobre el riel ámbar queda en 9.7:1 y se lee nítido, que es el caso
+          para el que existe (papel sobre mostaza es 1.9:1 y la perilla
+          desaparecía). Sobre los rieles oscuros queda en 1.8:1 y se funde
+          con el riel: ahí no se ve, y está bien, porque la perilla de papel
+          ya tiene 10:1 contra el fondo. */}
       <span
-        className={`absolute rounded-full border-tinta bg-papel transition-transform ${d.borde} ${d.perilla} ${
+        className={`absolute rounded-full border-tinta bg-papel transition-transform borde-perilla ${d.perilla} ${
           prendido ? d.corrida : "translate-x-1"
         }`}
       />
@@ -145,11 +148,22 @@ type Base = {
   /** `aria-labelledby`: el id del título que ya lo nombra. Mejor que repetir. */
   etiquetaId?: string;
   /**
-   * La palabra visible al lado de la palanca, cuando el interruptor no tiene
-   * un título propio que lo acompañe. Es lo que cumple la regla 2 de la
-   * sección 8: el color no comunica solo.
+   * La palabra visible al lado de la palanca. Es lo que cumple la regla 2 de
+   * la sección 8 cuando el estado importa: el color no comunica solo.
+   *
+   * **Puede aparecer solo en uno de los dos estados**, y es lo que hace el
+   * "Sin stock" del listado de productos: con la palabra fija en las dos
+   * posiciones, el dueño que recorre su carta leía "Sin stock" diez veces
+   * seguidas y parecía que no tenía nada. El nombre accesible **no** se
+   * mueve con esto: ese va en `etiqueta` y se queda fijo, que es lo que pide
+   * "Label in Name".
    */
   children?: ReactNode;
+  /**
+   * Acción en curso: aparece la franja de la sección 6 y el control queda
+   * inerte. No cambia de tamaño.
+   */
+  cargando?: boolean;
   disabled?: boolean;
   className?: string;
 };
@@ -173,6 +187,7 @@ export function Interruptor({
   etiqueta,
   etiquetaId,
   children,
+  cargando = false,
   disabled,
   className,
   type = "button",
@@ -189,13 +204,21 @@ export function Interruptor({
       aria-checked={prendido}
       aria-label={etiqueta}
       aria-labelledby={etiquetaId}
+      aria-busy={cargando || undefined}
       onClick={onAlternar}
-      disabled={disabled}
+      // Cargando implica inerte: evita el doble toque sin que cada pantalla
+      // se acuerde de pasar las dos props.
+      disabled={cargando || disabled}
       // Sin radio ni fondo propios: el botón es solo el área clickeable, y lo
-      // que se ve son la palabra y la palanca.
-      className={`inline-flex shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-esmalte disabled:cursor-not-allowed ${
-        children ? d.alto : ""
-      } ${className ?? ""}`}
+      // que se ve son la palabra y la palanca. El alto mínimo de la densidad
+      // va siempre —también cuando no hay palabra— porque es el blanco de
+      // toque, y un riel de 28px en una fila de tabla es menos de lo que
+      // pide la regla 5.
+      //
+      // `relative` y `overflow-hidden` son para la franja, igual que en
+      // `Boton`: va absoluta contra el borde de abajo y lo que sobresale se
+      // recorta.
+      className={`relative inline-flex shrink-0 items-center gap-2 overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-esmalte disabled:cursor-not-allowed ${d.alto} ${className ?? ""}`}
     >
       {children && (
         <span
@@ -205,6 +228,12 @@ export function Interruptor({
         </span>
       )}
       <Palanca prendido={prendido} densidad={densidad} tono={tono} />
+      {cargando && (
+        <span
+          aria-hidden="true"
+          className="franja-de-carga absolute bottom-0 left-0 h-0.75 w-1/3 bg-mostaza"
+        />
+      )}
     </button>
   );
 }
