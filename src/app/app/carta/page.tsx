@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -327,33 +328,41 @@ export default async function PaginaCarta() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-neutral-900">Carta</h1>
+      <h1 className="text-lg font-extrabold">Carta</h1>
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <nav className="flex flex-row flex-wrap gap-3 lg:w-44 lg:shrink-0 lg:flex-col lg:gap-2">
           {itemsNav.map((item) => (
             <div key={item.href} className="min-w-34">
               {item.habilitado ? (
-                <Link
+                <Boton
                   href={item.href}
-                  className="block rounded-md border border-neutral-200 bg-white px-4 py-3 text-sm font-medium text-neutral-900 shadow-sm transition hover:bg-neutral-50 lg:px-3 lg:py-2"
+                  densidad="interna"
+                  variante="secundario"
+                  ancho="lleno"
                 >
                   {item.etiqueta} →
-                </Link>
+                </Boton>
               ) : (
-                <span className="block cursor-not-allowed rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-400 lg:px-3 lg:py-2">
+                <Boton
+                  densidad="interna"
+                  variante="secundario"
+                  ancho="lleno"
+                  type="button"
+                  disabled
+                >
                   {item.etiqueta}
-                </span>
+                </Boton>
               )}
               {item.habilitado ? (
                 item.contador !== null && (
-                  <p className="mt-1 px-1 text-xs text-neutral-400">
+                  <p className="mt-1 px-1 text-xs text-tinta-suave">
                     {item.contador}{" "}
                     {item.contador === 1 ? item.singular : item.plural}
                   </p>
                 )
               ) : (
-                <p className="mt-1 px-1 text-xs text-amber-600">
+                <p className="mt-1 px-1 text-xs text-aviso-texto">
                   {item.motivoBloqueo}
                 </p>
               )}
@@ -363,42 +372,44 @@ export default async function PaginaCarta() {
 
         <div className="min-w-0 flex-1">
           {resultado.error !== null && (
-            <p
-              role="alert"
-              className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"
-            >
+            <CajaDeEstado tono="error" densidad="interna">
               {resultado.error}
-            </p>
+            </CajaDeEstado>
           )}
 
           {resultado.error === null && !hayAlgoCargado && (
-            <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-              <p className="mb-4 text-sm text-neutral-500">
-                Todavía no hay nada para mostrar en la carta. Para armarla:
-                creá al menos un sector, después una categoría (con ese
-                sector), y ahí ya vas a poder cargar productos.
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                <Link
-                  href="/app/carta/sectores"
-                  className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-                >
-                  Ir a Sectores
-                </Link>
-                <Link
-                  href="/app/carta/categorias"
-                  className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50"
-                >
-                  Ir a Categorías
-                </Link>
-                <Link
-                  href="/app/carta/productos"
-                  className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50"
-                >
-                  Ir a Productos
-                </Link>
-              </div>
-            </div>
+            <CajaDeEstado
+              tono="vacio"
+              densidad="interna"
+              accion={
+                /* Tres acciones, y solo la primera es primaria: el orden de
+                   carga es sector → categoría → producto, así que el botón
+                   lleno marca por dónde se empieza. */
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Boton href="/app/carta/sectores" densidad="interna">
+                    Ir a Sectores
+                  </Boton>
+                  <Boton
+                    href="/app/carta/categorias"
+                    densidad="interna"
+                    variante="secundario"
+                  >
+                    Ir a Categorías
+                  </Boton>
+                  <Boton
+                    href="/app/carta/productos"
+                    densidad="interna"
+                    variante="secundario"
+                  >
+                    Ir a Productos
+                  </Boton>
+                </div>
+              }
+            >
+              Todavía no hay nada para mostrar en la carta. Para armarla: creá
+              al menos un sector, después una categoría (con ese sector), y
+              ahí ya vas a poder cargar productos.
+            </CajaDeEstado>
           )}
 
           {resultado.error === null && hayAlgoCargado && (

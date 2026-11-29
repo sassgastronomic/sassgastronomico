@@ -40,11 +40,11 @@ export default async function PaginaEditarSector({
     <div className="space-y-6">
       <Link
         href="/app/carta/sectores"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Sectores
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
+      <h1 className="text-lg font-extrabold">
         {sector.nombre}
       </h1>
       <FormularioEditarSector sector={sector} />

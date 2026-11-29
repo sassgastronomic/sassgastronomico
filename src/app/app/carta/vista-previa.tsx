@@ -2,6 +2,10 @@
 
 import { useRef, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { Opcion } from "@/components/opcion";
+import { Pastilla } from "@/components/pastilla";
+
 export type ProductoPreview = {
   id: string;
   nombre: string;
@@ -26,12 +30,21 @@ const formateadorPrecio = new Intl.NumberFormat("es-AR", {
   currency: "ARS",
 });
 
-const ESTILO_BADGE_AMBAR =
-  "inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium leading-none text-amber-700 bg-amber-50 ring-1 ring-inset ring-amber-600/20";
-const ESTILO_BADGE_GRIS =
-  "inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium leading-none text-neutral-500 bg-neutral-100";
-
 /**
+ * **Densidad interna, por dentro y por fuera.** El nombre engaña: esto no
+ * dibuja la carta como la ve el cliente, dibuja **qué items le llegarían**,
+ * que es otra cosa. Lo que agrega —la pastilla "No se ve en la carta", el
+ * sector de cada categoría (dato interno, el cliente no lo ve), el filtro de
+ * inactivos— no existe en la carta pública y es casi la mitad de lo que se
+ * lee acá. Con densidad cliente adentro, esas anotaciones quedarían en una
+ * densidad distinta de lo que anotan, y el dueño leería una herramienta de
+ * auditoría con letra de 15px, borde de 3px y sombra dura.
+ *
+ * Que sea interna no es una renuncia: la carta de verdad existe y es
+ * pública, así que "verla como la ve el cliente" se resuelve abriendo
+ * /{slug}/carta, no imitándola acá. El día que se quiera un WYSIWYG real, es
+ * un rediseño, no un cambio de densidad.
+ *
  * Vista previa compacta y navegable: cada categoría es un <details>
  * nativo (se abre/cierra clickeando el <summary>, sin necesitar JS para
  * eso). "Expandir todo"/"Contraer todo" sí necesitan JS — como el resto
@@ -72,37 +85,38 @@ export function VistaPreviaCarta({
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm text-neutral-700">
-          <input
-            type="checkbox"
-            checked={mostrarInactivos}
-            onChange={(evento) => setMostrarInactivos(evento.target.checked)}
-            className="h-4 w-4 rounded border-neutral-300"
-          />
+        <Opcion
+          tipo="checkbox"
+          densidad="interna"
+          checked={mostrarInactivos}
+          onChange={(evento) => setMostrarInactivos(evento.target.checked)}
+        >
           Mostrar lo inactivo
-        </label>
+        </Opcion>
 
         <div className="flex gap-2">
-          <button
+          <Boton
+            densidad="interna"
+            variante="secundario"
             type="button"
             onClick={expandirTodo}
-            className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
           >
             Expandir todo
-          </button>
-          <button
+          </Boton>
+          <Boton
+            densidad="interna"
+            variante="secundario"
             type="button"
             onClick={contraerTodo}
-            className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
           >
             Contraer todo
-          </button>
+          </Boton>
         </div>
       </div>
 
       <div
         ref={refLista}
-        className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white shadow-sm"
+        className="divide-y divide-borde-suave rounded-interna border-borde-suave borde-interna bg-papel"
       >
         {categoriasVisibles.map((categoria) => {
           const productosVisibles = categoria.productos.filter(
@@ -118,36 +132,36 @@ export function VistaPreviaCarta({
               <summary className="cursor-pointer select-none px-4 py-2.5 sm:px-6">
                 <div className="inline-flex w-[calc(100%-1.25rem)] flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 align-middle">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-base font-semibold text-neutral-900">
+                    <span className="text-sm font-bold text-tinta">
                       {categoria.nombre}
                     </span>
                     {!categoria.visible && (
-                      <span className={ESTILO_BADGE_AMBAR}>
+                      <Pastilla tono="aviso" densidad="interna">
                         No se ve en la carta
-                      </span>
+                      </Pastilla>
                     )}
                   </div>
-                  <span className="text-xs text-neutral-400">
+                  <span className="text-xs text-tinta-suave">
                     {productosVisibles.length}{" "}
                     {productosVisibles.length === 1 ? "producto" : "productos"}
                   </span>
                 </div>
-                <div className="mt-0.5 text-xs text-neutral-400">
+                <div className="mt-0.5 text-xs text-tinta-suave">
                   Sector: {categoria.sectorNombre} (dato interno, el cliente
                   no lo ve)
                 </div>
               </summary>
 
-              <div className="divide-y divide-neutral-100 border-t border-neutral-100 px-4 pb-2 sm:px-6">
+              <div className="divide-y divide-borde-suave borde-t-interna border-borde-suave px-4 pb-2 sm:px-6">
                 {productosVisibles.length === 0 ? (
-                  <p className="py-2 text-sm text-neutral-400">
+                  <p className="py-2 text-sm text-tinta-suave">
                     Todavía no hay productos acá.
                   </p>
                 ) : (
                   productosVisibles.map((producto) => {
                     const claseTexto = producto.sinStock
-                      ? "text-neutral-400"
-                      : "text-neutral-900";
+                      ? "text-tinta-suave"
+                      : "text-tinta";
                     return (
                       <div
                         key={producto.id}
@@ -157,14 +171,22 @@ export function VistaPreviaCarta({
                           <p className={`text-sm font-medium ${claseTexto}`}>
                             {producto.nombre}
                             {producto.sinStock && (
-                              <span className={`ml-1.5 ${ESTILO_BADGE_GRIS}`}>
+                              <Pastilla
+                                tono="neutro"
+                                densidad="interna"
+                                className="ml-1.5"
+                              >
                                 Sin stock
-                              </span>
+                              </Pastilla>
                             )}
                             {!producto.visible && (
-                              <span className={`ml-1.5 ${ESTILO_BADGE_AMBAR}`}>
+                              <Pastilla
+                                tono="aviso"
+                                densidad="interna"
+                                className="ml-1.5"
+                              >
                                 No se ve en la carta
-                              </span>
+                              </Pastilla>
                             )}
                           </p>
                           <p
@@ -174,12 +196,12 @@ export function VistaPreviaCarta({
                           </p>
                         </div>
                         {producto.descripcion && (
-                          <p className="text-xs text-neutral-500">
+                          <p className="text-xs text-tinta-suave">
                             {producto.descripcion}
                           </p>
                         )}
                         {producto.adicionales.length > 0 && (
-                          <p className="text-xs text-neutral-400">
+                          <p className="text-xs text-tinta-suave">
                             Adicionales:{" "}
                             {producto.adicionales
                               .map((adicional) =>

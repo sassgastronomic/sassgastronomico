@@ -229,6 +229,16 @@
   border-block-width: --value(--borde-*);
 }
 
+/* El borde derecho existe por un solo consumidor, el lateral del menú de
+   /app en pantalla grande (src/app/app/menu.tsx), y se agrega en vez de
+   escribir `border-r` a mano porque ese `border-r` de Tailwind es de 1px
+   fijo: coincide con `--borde-interna` de casualidad, y el día que la
+   densidad interna cambie de ancho el lateral se queda atrás sin avisar.
+   Es el mismo motivo por el que existen las tres de arriba. */
+@utility borde-r-* {
+  border-right-width: --value(--borde-*);
+}
+
 /* ---------------------------------------------------------------------
    La capa de la Hoja, como clase
    --------------------------------------------------------------------- */

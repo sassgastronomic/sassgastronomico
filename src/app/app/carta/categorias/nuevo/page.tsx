@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -30,26 +32,25 @@ export default async function PaginaNuevaCategoria() {
     <div className="space-y-6">
       <Link
         href="/app/carta/categorias"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Categorías
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
-        Crear categoría
-      </h1>
+      <h1 className="text-lg font-extrabold">Crear categoría</h1>
 
       {sectoresActivos.length === 0 ? (
-        <div className="max-w-xl rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Necesitás al menos un sector activo para crear una categoría.
-          </p>
-          <Link
-            href="/app/carta/sectores"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Ir a Sectores
-          </Link>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          className="max-w-xl"
+          accion={
+            <Boton href="/app/carta/sectores" densidad="interna">
+              Ir a Sectores
+            </Boton>
+          }
+        >
+          Necesitás al menos un sector activo para crear una categoría.
+        </CajaDeEstado>
       ) : (
         <FormularioNuevaCategoria sectores={sectoresActivos} />
       )}

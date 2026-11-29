@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -46,24 +48,26 @@ export default async function PaginaNuevoProducto({
       <div className="space-y-6">
         <Link
           href="/app/carta/productos"
-          className="text-sm text-neutral-500 hover:text-neutral-700"
+          className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
         >
           ← Productos
         </Link>
-        <h1 className="text-xl font-semibold text-neutral-900">
-          Crear producto
-        </h1>
-        <div className="max-w-xl rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Necesitás al menos una categoría activa para crear un producto.
-          </p>
-          <Link
-            href="/app/carta/categorias"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Ir a Categorías
-          </Link>
-        </div>
+        <h1 className="text-lg font-extrabold">Crear producto</h1>
+        {/* Vacío de pantalla (sección 4.3): ocupa el lugar del formulario
+            que no se puede mostrar, así que lleva caja punteada y la acción
+            que desbloquea el camino. */}
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          className="max-w-xl"
+          accion={
+            <Boton href="/app/carta/categorias" densidad="interna">
+              Ir a Categorías
+            </Boton>
+          }
+        >
+          Necesitás al menos una categoría activa para crear un producto.
+        </CajaDeEstado>
       </div>
     );
   }
@@ -78,13 +82,11 @@ export default async function PaginaNuevoProducto({
     <div className="space-y-6">
       <Link
         href="/app/carta/productos"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Productos
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
-        Crear producto
-      </h1>
+      <h1 className="text-lg font-extrabold">Crear producto</h1>
       <FormularioNuevoProducto
         categorias={categoriasActivas}
         categoriaPreseleccionada={categoriaPreseleccionada}

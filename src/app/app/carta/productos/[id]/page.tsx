@@ -81,11 +81,11 @@ export default async function PaginaEditarProducto({
     <div className="space-y-6">
       <Link
         href="/app/carta/productos"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Productos
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
+      <h1 className="text-lg font-extrabold">
         {producto.nombre}
       </h1>
       <FormularioEditarProducto

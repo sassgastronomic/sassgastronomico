@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { Campo } from "@/components/campo";
+import { Tarjeta } from "@/components/tarjeta";
 
 import { iniciarSesion, type EstadoLogin } from "./actions";
 
@@ -16,10 +19,10 @@ export default function PaginaLogin() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-crema px-4">
-      {/* Densidad interna: borde de 1px borde-suave, radio 2px, sin sombra.
-          El login es el camino que hacen todos, pero lo hacen sentados y una
-          vez por turno: es una pantalla interna, no operativa. */}
-      <div className="w-full max-w-sm rounded-interna border-borde-suave borde-interna bg-papel p-8">
+      {/* Densidad interna: el login es el camino que hacen todos, pero lo
+          hacen sentados y una vez por turno. Es una pantalla interna, no
+          operativa. */}
+      <Tarjeta densidad="interna" className="w-full max-w-sm">
         <h1 className="mb-1 text-lg font-extrabold">Iniciar sesión</h1>
         <p className="mb-6 text-sm text-tinta-suave">
           Ingresá con la cuenta que te creó el administrador.
@@ -50,23 +53,24 @@ export default function PaginaLogin() {
               es genérico para no filtrar si el email existe (ver
               ./actions.ts), así que no corresponde señalar uno de los dos. */}
           {estado.error && (
-            <p
-              role="alert"
-              className="rounded-interna border-error-texto borde-interna bg-error-suave px-3 py-2 text-sm text-error-texto"
-            >
+            <CajaDeEstado tono="error" densidad="interna">
               {estado.error}
-            </p>
+            </CajaDeEstado>
           )}
 
-          <button
+          {/* `cargando` y no `disabled`: además de dejarlo inerte,
+              prende la franja de la sección 6. Es el único envío de esta
+              pantalla, así que es donde más se nota que algo está pasando. */}
+          <Boton
+            densidad="interna"
             type="submit"
-            disabled={pendiente}
-            className="min-h-[var(--alto-interna)] w-full rounded-interna bg-esmalte px-3 py-2 text-sm font-medium text-esmalte-texto transition hover:bg-esmalte-oscuro disabled:cursor-not-allowed disabled:bg-apagado disabled:text-crema"
+            ancho="lleno"
+            cargando={pendiente}
           >
             {pendiente ? "Ingresando…" : "Ingresar"}
-          </button>
+          </Boton>
         </form>
-      </div>
+      </Tarjeta>
     </main>
   );
 }

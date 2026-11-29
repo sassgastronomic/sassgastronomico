@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Pastilla } from "@/components/pastilla";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -31,9 +34,6 @@ type ResultadoProductos =
       error: null;
     }
   | { categorias: null; productosPorCategoria: null; error: string };
-
-const ESTILO_BOTON_ORDEN =
-  "rounded-md border border-neutral-300 px-2 py-1 text-xs text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 const formateadorPrecio = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -162,68 +162,61 @@ export default async function PaginaProductos({
         <div>
           <Link
             href="/app/carta"
-            className="text-sm text-neutral-500 hover:text-neutral-700"
+            className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
           >
             ← Carta
           </Link>
-          <h1 className="mt-1 text-xl font-semibold text-neutral-900">
-            Productos
-          </h1>
+          <h1 className="mt-1 text-lg font-extrabold">Productos</h1>
         </div>
-        <Link
+        <Boton
           href={
             categoriaFiltro
               ? `/app/carta/productos/nuevo?categoria=${categoriaFiltro}`
               : "/app/carta/productos/nuevo"
           }
-          className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
+          densidad="interna"
         >
           Crear producto
-        </Link>
+        </Boton>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link
+        <Boton
           href="/app/carta/productos"
-          className={`rounded-full px-3 py-1 text-sm font-medium ${
-            !categoriaFiltro
-              ? "bg-neutral-900 text-white"
-              : "bg-white text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100"
-          }`}
+          densidad="interna"
+          variante={!categoriaFiltro ? "primario" : "secundario"}
+          aria-current={!categoriaFiltro ? "page" : undefined}
         >
           Todas
-        </Link>
+        </Boton>
         {(todasLasCategorias ?? []).map((categoria) => (
-          <Link
+          <Boton
             key={categoria.id}
             href={`/app/carta/productos?categoria=${categoria.id}`}
-            className={`rounded-full px-3 py-1 text-sm font-medium ${
-              categoriaFiltro === categoria.id
-                ? "bg-neutral-900 text-white"
-                : "bg-white text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100"
-            }`}
+            densidad="interna"
+            variante={
+              categoriaFiltro === categoria.id ? "primario" : "secundario"
+            }
+            aria-current={
+              categoriaFiltro === categoria.id ? "page" : undefined
+            }
           >
             {categoria.nombre}
             {!categoria.activo && " (inactiva)"}
-          </Link>
+          </Boton>
         ))}
       </div>
 
       {resultado.error !== null && (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <CajaDeEstado tono="error" densidad="interna">
           {resultado.error}
-        </p>
+        </CajaDeEstado>
       )}
 
       {resultado.error === null && resultado.categorias.length === 0 && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="text-sm text-neutral-500">
-            No hay categorías que coincidan con este filtro.
-          </p>
-        </div>
+        <CajaDeEstado tono="vacio" densidad="interna">
+          No hay categorías que coincidan con este filtro.
+        </CajaDeEstado>
       )}
 
       {resultado.error === null &&
@@ -233,78 +226,78 @@ export default async function PaginaProductos({
 
           return (
             <div key={categoria.id} className="space-y-3">
-              <h2 className="text-sm font-semibold text-neutral-900">
+              <h2 className="text-sm font-bold text-tinta">
                 {categoria.nombre}
                 {!categoria.activo && (
-                  <span className="ml-2 text-xs font-normal text-neutral-400">
-                    (categoría inactiva)
-                  </span>
+                  <Pastilla tono="aviso" densidad="interna" className="ml-2">
+                    Categoría inactiva
+                  </Pastilla>
                 )}
                 {categoria.activo && !categoria.sectorActivo && (
-                  <span className="ml-2 text-xs font-normal text-neutral-400">
-                    (sector inactivo)
-                  </span>
+                  <Pastilla tono="aviso" densidad="interna" className="ml-2">
+                    Sector inactivo
+                  </Pastilla>
                 )}
               </h2>
 
               {productos.length === 0 ? (
-                <p className="text-sm text-neutral-500">
+                <p className="text-sm text-tinta-suave">
                   Todavía no hay productos en esta categoría.
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-                  <table className="min-w-full divide-y divide-neutral-200 text-sm">
-                    <thead className="bg-neutral-50">
+                <div className="overflow-x-auto rounded-interna border-borde-suave borde-interna bg-papel">
+                  <table className="min-w-full divide-y divide-borde-suave text-sm">
+                    <thead className="bg-crema">
                       <tr>
                         <th
                           scope="col"
-                          className="px-4 py-3 text-left font-medium text-neutral-500"
+                          className="px-4 py-3 text-left font-medium text-tinta-suave"
                         >
                           Nombre
                         </th>
                         <th
                           scope="col"
-                          className="px-4 py-3 text-left font-medium text-neutral-500"
+                          className="px-4 py-3 text-left font-medium text-tinta-suave"
                         >
                           Precio
                         </th>
                         <th
                           scope="col"
-                          className="px-4 py-3 text-left font-medium text-neutral-500"
+                          className="px-4 py-3 text-left font-medium text-tinta-suave"
                         >
                           Sector
                         </th>
                         <th
                           scope="col"
-                          className="px-4 py-3 text-left font-medium text-neutral-500"
+                          className="px-4 py-3 text-left font-medium text-tinta-suave"
                         >
                           Estado
                         </th>
                         <th
                           scope="col"
-                          className="px-4 py-3 text-left font-medium text-neutral-500"
+                          className="px-4 py-3 text-left font-medium text-tinta-suave"
                         >
                           Stock
                         </th>
                         <th
                           scope="col"
-                          className="px-4 py-3 text-left font-medium text-neutral-500"
+                          className="px-4 py-3 text-left font-medium text-tinta-suave"
                         >
                           Orden
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                    <tbody className="divide-y divide-borde-suave">
                       {productos.map((producto, indice) => {
                         const hrefEditar = `/app/carta/productos/${producto.id}`;
                         const esPrimero = indice === 0;
                         const esUltimo = indice === productos.length - 1;
                         return (
-                          <tr key={producto.id} className="hover:bg-neutral-50">
+                          <tr key={producto.id} className="transition-colors hover:bg-crema">
                             <td className="p-0">
                               <Link
                                 href={hrefEditar}
-                                className="block px-4 py-3 font-medium text-neutral-900"
+                                className="block px-4 py-3 font-medium transition-colors hover:text-esmalte"
                               >
                                 {producto.nombre}
                               </Link>
@@ -312,7 +305,7 @@ export default async function PaginaProductos({
                             <td className="p-0">
                               <Link
                                 href={hrefEditar}
-                                className="block px-4 py-3 text-neutral-700"
+                                className="block px-4 py-3 text-tinta-suave"
                               >
                                 {formateadorPrecio.format(producto.precio)}
                               </Link>
@@ -320,38 +313,33 @@ export default async function PaginaProductos({
                             <td className="p-0">
                               <Link
                                 href={hrefEditar}
-                                className="block px-4 py-3 text-neutral-700"
+                                className="block px-4 py-3 text-tinta-suave"
                               >
                                 {producto.sector}
                               </Link>
                             </td>
                             <td className="p-0">
                               <Link href={hrefEditar} className="block px-4 py-3">
-                                <span
-                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
-                                    producto.activo
-                                      ? "bg-green-50 text-green-700 ring-green-600/20"
-                                      : "bg-neutral-100 text-neutral-600 ring-neutral-500/20"
-                                  }`}
+                                <Pastilla
+                                  tono={producto.activo ? "exito" : "neutro"}
+                                  densidad="interna"
                                 >
                                   {producto.activo ? "Activo" : "Inactivo"}
-                                </span>
+                                </Pastilla>
                               </Link>
                             </td>
                             <td className="px-4 py-3">
                               <form
                                 action={alternarSinStock.bind(null, producto.id)}
                               >
-                                <button
+                                <Boton
+                                  densidad="interna"
+                                  variante="secundario"
                                   type="submit"
-                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset transition ${
-                                    producto.sinStock
-                                      ? "bg-amber-50 text-amber-700 ring-amber-600/20 hover:bg-amber-100"
-                                      : "bg-neutral-50 text-neutral-500 ring-neutral-300 hover:bg-neutral-100"
-                                  }`}
+                                  aria-pressed={producto.sinStock}
                                 >
                                   {producto.sinStock ? "Sin stock" : "Con stock"}
-                                </button>
+                                </Boton>
                               </form>
                             </td>
                             <td className="px-4 py-3">
@@ -363,14 +351,14 @@ export default async function PaginaProductos({
                                     "arriba",
                                   )}
                                 >
-                                  <button
+                                  <Boton
+                                    densidad="interna"
+                                    variante="secundario"
                                     type="submit"
                                     disabled={esPrimero}
                                     aria-label={`Subir ${producto.nombre}`}
-                                    className={ESTILO_BOTON_ORDEN}
-                                  >
-                                    ↑
-                                  </button>
+                                    icono={<span aria-hidden="true">↑</span>}
+                                  />
                                 </form>
                                 <form
                                   action={moverProducto.bind(
@@ -379,14 +367,14 @@ export default async function PaginaProductos({
                                     "abajo",
                                   )}
                                 >
-                                  <button
+                                  <Boton
+                                    densidad="interna"
+                                    variante="secundario"
                                     type="submit"
                                     disabled={esUltimo}
                                     aria-label={`Bajar ${producto.nombre}`}
-                                    className={ESTILO_BOTON_ORDEN}
-                                  >
-                                    ↓
-                                  </button>
+                                    icono={<span aria-hidden="true">↓</span>}
+                                  />
                                 </form>
                               </div>
                             </td>

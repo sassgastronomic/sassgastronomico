@@ -49,11 +49,11 @@ export default async function PaginaEditarCategoria({
     <div className="space-y-6">
       <Link
         href="/app/carta/categorias"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Categorías
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
+      <h1 className="text-lg font-extrabold">
         {categoria.nombre}
       </h1>
       <FormularioEditarCategoria categoria={categoria} sectores={sectores ?? []} />

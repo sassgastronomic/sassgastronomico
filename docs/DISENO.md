@@ -248,6 +248,17 @@ Los tres anchos de borde se consumen como clase (`borde-cliente`,
 eso había que escribir `[border-width:var(--borde-cliente)]` en cada
 superficie.
 
+Para un borde de un solo lado —un separador, el pie de un encabezado, el
+costado de un lateral— hay cuatro utilidades funcionales más, que toman el
+ancho del mismo token: `borde-t-*`, `borde-b-*`, `borde-y-*` y `borde-r-*`
+(por ejemplo `borde-t-interna`). **No alcanza con el `border-t` de
+Tailwind**, que es de 1px fijo: coincide con `--borde-interna` de casualidad,
+así que una pantalla de operativa escrita con `border-t` queda con un
+separador la mitad de fino que su propio borde, y el día que una densidad
+cambie de ancho los separadores se quedan atrás sin que nada avise. Un nombre
+sin token detrás (`borde-t-nada`) no genera ninguna clase, así que un error
+de tipeo se ve en la pantalla y no pasa silencioso.
+
 ### Altos mínimos clickeables
 
 | Token | Valor | Dónde |
@@ -628,7 +639,7 @@ El 7 vuelve a ser por componente, y el motivo es el mismo al revés: las
 pantallas que quedan tienen botones, cajas de error y vacíos en cada una. Si
 se migraran por zona primero, habría que volver a abrirlas cuando los
 componentes existieran. Del 8 al 11 se vuelve a agrupar por zona, ya con los
-seis componentes en la mano.
+componentes en la mano.
 
 | Paso | Qué | Por qué en ese orden |
 | --- | --- | --- |
@@ -639,7 +650,7 @@ seis componentes en la mano.
 | **5** | Mesas y zonas | Misma mecánica. El alta de mesas tiene dos `<form>` en una pantalla, así que va aparte |
 | **6** | Usuarios y admin | Cierra los campos: al terminar no queda ninguno fuera de `Campo`, y ahí se borra el andamio de iOS de `globals.css` |
 | **7** | Los componentes que faltan: `Boton`, `CajaDeEstado`, `Pastilla` y `Hoja` | Van antes de seguir migrando, porque si no cada archivo se toca dos veces. Acá también entra la franja de carga de la sección 6, que vive dentro de `Boton` |
-| **8** | El resto de la interna: los 5 listados de la carta, la vista previa, los 5 wrappers de nuevo/\[id\], `app/layout.tsx` y `app/menu.tsx` | Es la zona que los pasos 4 a 6 dejaron a medias: migraron los `formulario.tsx` y ningún listado |
+| **8** | El resto de la interna: los 5 listados de la carta, la vista previa, los 6 wrappers de nuevo/\[id\], `app/layout.tsx`, `app/menu.tsx` y el login | Es la zona que los pasos 4 a 6 dejaron a medias: migraron los `formulario.tsx` y ningún listado. El login entra acá porque quedó afuera de todas las zonas |
 | **9** | Mostrador y caja | 230 ocurrencias del diseño viejo entre `pedidos/pantalla-mostrador.tsx` y `caja/pantalla-caja.tsx`. No entraban en ninguna zona de los pasos anteriores |
 | **10** | La operativa: salón, sector y el QR del mozo | Acá entran las 10 capas que reemplaza `Hoja`, que en la interna no tiene ningún consumidor |
 | **11** | El cliente: la landing, la carta, la mesa y el seguimiento | Último porque es el que más superficie tiene y el único que ya está frente a gente de afuera |
@@ -675,8 +686,29 @@ ir en cualquier momento después del 7.
   se abra una sola vez, y escribirlas a mano obligaba a volver a abrir esos 17
   archivos el día que la superficie se decidiera. Toma `densidad` y un `as`
   (`form` | `section` | `div`), porque la superficie **es** el formulario, no
-  un `div` que lo envuelve. Si se ratifica, pasa a ser la sección 4.6; si no,
-  hay que decidir qué la reemplaza.
+  un `div` que lo envuelve. Si se ratifica, pasa a ser la sección 4.7 —la 4.6
+  ya es `Opcion`—; si no, hay que decidir qué la reemplaza.
+- **La superficie de una tabla o de una lista**, que `Tarjeta` no puede ser.
+  Una tabla necesita que cada fila llegue hasta el borde y que el contenedor
+  tenga el `overflow-x` propio, y `Tarjeta` trae `p-6`: pisarlo con un `p-0`
+  por `className` depende del orden en que Tailwind genera las dos clases, que
+  es exactamente la trampa que el sistema vino a sacar. Hoy esa superficie son
+  dos cadenas escritas a mano, repetidas en **nueve** lugares: siete tablas
+  (`/app/usuarios`, `/admin`, `/app/mesas/zonas` y los cuatro listados de la
+  carta con tabla) y dos listas de `<details>` (`/app/mesas` y la vista
+  previa de la carta). Las dos son la misma superficie con y sin `overflow-x`. Las opciones son darle a
+  `Tarjeta` una prop de relleno, o un componente aparte; no está decidido, y
+  mientras tanto la cadena se repite igual en todas en vez de divergir.
+- **Un interruptor de estado que manda un formulario.** El "Sin stock / Con
+  stock" del listado de productos es un botón que a la vez **dice** en qué
+  estado está y lo cambia, y ninguna pieza lo cubre: `Pastilla` es un `<span>`
+  que no se puede tocar, e `Interruptor` es `type="button"` con `onClick`,
+  mientras acá la acción es del servidor. Quedó como `Boton` secundario con la
+  palabra, que cumple la regla 2 de la sección 8 —el color no comunica solo—
+  pero pierde el ámbar que antes hacía que "Sin stock" saltara a la vista al
+  recorrer la columna. Lo mismo va a aparecer en la lista de disponibilidad
+  cuando se migre. Las salidas posibles son que `Interruptor` acepte
+  `type="submit"`, o que `Boton` tome un tono semántico.
 - **El color de una categoría**, que no es lo mismo que el color de un estado.
   Los cuatro semánticos responden "¿salió bien o mal?", y hay datos que solo
   responden "¿de qué tipo es?": el plan de un comercio, el rol de un usuario.

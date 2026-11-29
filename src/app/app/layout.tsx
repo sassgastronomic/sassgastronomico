@@ -1,3 +1,6 @@
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Tarjeta } from "@/components/tarjeta";
 import { cerrarSesion } from "@/lib/auth/actions";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteTakeAway } from "@/lib/comercios/validacion";
@@ -105,50 +108,45 @@ export default async function LayoutApp({ children }: LayoutProps<"/app">) {
 
   if (contexto.tipo === "sin_membresia") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
-        <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="mb-2 text-xl font-semibold text-neutral-900">
+      <main className="flex min-h-screen items-center justify-center bg-crema px-4">
+        <Tarjeta densidad="interna" className="w-full max-w-sm text-center">
+          <h1 className="mb-2 text-lg font-extrabold">
             Todavía no formás parte de ningún comercio
           </h1>
-          <p className="mb-6 text-sm text-neutral-500">
+          <p className="mb-6 text-sm text-tinta-suave">
             Tu cuenta no tiene ninguna membresía activa. Si esto es un error,
             pedile al dueño de tu comercio (o al administrador) que te dé de
             alta.
           </p>
           <form action={cerrarSesion}>
-            <button
-              type="submit"
-              className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-            >
+            <Boton densidad="interna" type="submit" ancho="lleno">
               Cerrar sesión
-            </button>
+            </Boton>
           </form>
-        </div>
+        </Tarjeta>
       </main>
     );
   }
 
   if (contexto.tipo === "suspendido") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
-        <div className="w-full max-w-sm rounded-xl border border-amber-200 bg-amber-50 p-8 text-center shadow-sm">
-          <h1 className="mb-2 text-xl font-semibold text-amber-900">
-            Servicio suspendido
-          </h1>
-          <p className="mb-6 text-sm text-amber-800">
-            {contexto.comercio.nombre} tiene el servicio suspendido.
-            Contactate con el administrador de la plataforma para
-            reactivarlo.
-          </p>
-          <form action={cerrarSesion}>
-            <button
-              type="submit"
-              className="w-full rounded-md bg-amber-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-amber-800"
-            >
-              Cerrar sesión
-            </button>
-          </form>
-        </div>
+      <main className="flex min-h-screen items-center justify-center bg-crema px-4">
+        <CajaDeEstado
+          tono="aviso"
+          densidad="interna"
+          titulo="Servicio suspendido"
+          className="w-full max-w-sm"
+          accion={
+            <form action={cerrarSesion}>
+              <Boton densidad="interna" type="submit" ancho="lleno">
+                Cerrar sesión
+              </Boton>
+            </form>
+          }
+        >
+          {contexto.comercio.nombre} tiene el servicio suspendido. Contactate
+          con el administrador de la plataforma para reactivarlo.
+        </CajaDeEstado>
       </main>
     );
   }
@@ -181,24 +179,21 @@ export default async function LayoutApp({ children }: LayoutProps<"/app">) {
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-neutral-50">
-      <header className="border-b border-neutral-200 bg-white">
+    <div className="flex min-h-screen flex-col bg-crema">
+      <header className="borde-b-interna border-borde-suave bg-papel">
         <div className="flex items-center justify-between gap-4 px-4 py-3">
-          <p className="truncate text-sm font-semibold text-neutral-900">
+          <p className="truncate text-sm font-bold text-tinta">
             {comercio.nombre}
           </p>
           <div className="flex items-center gap-3">
             <div className="text-right leading-tight">
-              <p className="text-sm text-neutral-900">{usuario.nombre}</p>
-              <p className="text-xs text-neutral-500">{ETIQUETA_ROL[rol]}</p>
+              <p className="text-sm text-tinta">{usuario.nombre}</p>
+              <p className="text-xs text-tinta-suave">{ETIQUETA_ROL[rol]}</p>
             </div>
             <form action={cerrarSesion}>
-              <button
-                type="submit"
-                className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100"
-              >
+              <Boton densidad="interna" variante="secundario" type="submit">
                 Cerrar sesión
-              </button>
+              </Boton>
             </form>
           </div>
         </div>

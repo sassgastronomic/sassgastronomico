@@ -85,11 +85,11 @@ export default async function PaginaEditarAdicional({
     <div className="space-y-6">
       <Link
         href="/app/carta/adicionales"
-        className="text-sm text-neutral-500 hover:text-neutral-700"
+        className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
       >
         ← Adicionales
       </Link>
-      <h1 className="text-xl font-semibold text-neutral-900">
+      <h1 className="text-lg font-extrabold">
         {adicional.nombre}
       </h1>
       <FormularioEditarAdicional

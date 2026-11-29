@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Pastilla } from "@/components/pastilla";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -18,11 +21,6 @@ type CategoriaListado = {
 type ResultadoCategorias =
   | { categorias: CategoriaListado[]; error: null }
   | { categorias: null; error: string };
-
-const ESTILO_BOTON_ORDEN =
-  "rounded-md border border-neutral-300 px-2 py-1 text-xs text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40";
-const ESTILO_BADGE_AMBAR =
-  "ml-2 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium leading-none text-amber-700 bg-amber-50 ring-1 ring-inset ring-amber-600/20";
 
 /**
  * Categorías del comercio (con el nombre de su sector embebido por la FK
@@ -95,13 +93,10 @@ export default async function PaginaCategorias() {
   if (resultado.error !== null) {
     return (
       <div className="space-y-6">
-        <h1 className="text-xl font-semibold text-neutral-900">Categorías</h1>
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <h1 className="text-lg font-extrabold">Categorías</h1>
+        <CajaDeEstado tono="error" densidad="interna">
           {resultado.error}
-        </p>
+        </CajaDeEstado>
       </div>
     );
   }
@@ -114,84 +109,79 @@ export default async function PaginaCategorias() {
         <div>
           <Link
             href="/app/carta"
-            className="text-sm text-neutral-500 hover:text-neutral-700"
+            className="text-sm text-tinta-suave transition-colors hover:text-esmalte"
           >
             ← Carta
           </Link>
-          <h1 className="mt-1 text-xl font-semibold text-neutral-900">
-            Categorías
-          </h1>
+          <h1 className="mt-1 text-lg font-extrabold">Categorías</h1>
         </div>
-        <Link
-          href="/app/carta/categorias/nuevo"
-          className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-        >
+        <Boton href="/app/carta/categorias/nuevo" densidad="interna">
           Crear categoría
-        </Link>
+        </Boton>
       </div>
 
       {categorias.length === 0 && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="mb-4 text-sm text-neutral-500">
-            Todavía no hay categorías cargadas.
-          </p>
-          <Link
-            href="/app/carta/categorias/nuevo"
-            className="inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700"
-          >
-            Crear categoría
-          </Link>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="interna"
+          accion={
+            <Boton href="/app/carta/categorias/nuevo" densidad="interna">
+              Crear categoría
+            </Boton>
+          }
+        >
+          Todavía no hay categorías cargadas.
+        </CajaDeEstado>
       )}
 
       {categorias.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-neutral-200 text-sm">
-            <thead className="bg-neutral-50">
+        <div className="overflow-x-auto rounded-interna border-borde-suave borde-interna bg-papel">
+          <table className="min-w-full divide-y divide-borde-suave text-sm">
+            <thead className="bg-crema">
               <tr>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Nombre
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Sector
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Estado
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Productos
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-left font-medium text-neutral-500"
+                  className="px-4 py-3 text-left font-medium text-tinta-suave"
                 >
                   Orden
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-borde-suave">
               {categorias.map((categoria, indice) => {
                 const hrefEditar = `/app/carta/categorias/${categoria.id}`;
                 const esPrimera = indice === 0;
                 const esUltima = indice === categorias.length - 1;
                 return (
-                  <tr key={categoria.id} className="hover:bg-neutral-50">
+                  <tr key={categoria.id} className="transition-colors hover:bg-crema">
                     <td className="p-0">
                       <Link
                         href={hrefEditar}
-                        className="block px-4 py-3 font-medium text-neutral-900"
+                        className="block px-4 py-3 font-medium transition-colors hover:text-esmalte"
                       >
                         {categoria.nombre}
                       </Link>
@@ -199,33 +189,34 @@ export default async function PaginaCategorias() {
                     <td className="p-0">
                       <Link
                         href={hrefEditar}
-                        className="block px-4 py-3 text-neutral-700"
+                        className="block px-4 py-3 text-tinta-suave"
                       >
                         {categoria.sector}
                         {!categoria.sectorActivo && (
-                          <span className={ESTILO_BADGE_AMBAR}>
+                          <Pastilla
+                            tono="aviso"
+                            densidad="interna"
+                            className="ml-2"
+                          >
                             Sector inactivo
-                          </span>
+                          </Pastilla>
                         )}
                       </Link>
                     </td>
                     <td className="p-0">
                       <Link href={hrefEditar} className="block px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
-                            categoria.activo
-                              ? "bg-green-50 text-green-700 ring-green-600/20"
-                              : "bg-neutral-100 text-neutral-600 ring-neutral-500/20"
-                          }`}
+                        <Pastilla
+                          tono={categoria.activo ? "exito" : "neutro"}
+                          densidad="interna"
                         >
                           {categoria.activo ? "Activa" : "Inactiva"}
-                        </span>
+                        </Pastilla>
                       </Link>
                     </td>
                     <td className="p-0">
                       <Link
                         href={hrefEditar}
-                        className="block px-4 py-3 text-neutral-700"
+                        className="block px-4 py-3 text-tinta-suave"
                       >
                         {categoria.productos}
                       </Link>
@@ -239,14 +230,14 @@ export default async function PaginaCategorias() {
                             "arriba",
                           )}
                         >
-                          <button
+                          <Boton
+                            densidad="interna"
+                            variante="secundario"
                             type="submit"
                             disabled={esPrimera}
                             aria-label={`Subir ${categoria.nombre}`}
-                            className={ESTILO_BOTON_ORDEN}
-                          >
-                            ↑
-                          </button>
+                            icono={<span aria-hidden="true">↑</span>}
+                          />
                         </form>
                         <form
                           action={moverCategoria.bind(
@@ -255,14 +246,14 @@ export default async function PaginaCategorias() {
                             "abajo",
                           )}
                         >
-                          <button
+                          <Boton
+                            densidad="interna"
+                            variante="secundario"
                             type="submit"
                             disabled={esUltima}
                             aria-label={`Bajar ${categoria.nombre}`}
-                            className={ESTILO_BOTON_ORDEN}
-                          >
-                            ↓
-                          </button>
+                            icono={<span aria-hidden="true">↓</span>}
+                          />
                         </form>
                       </div>
                     </td>
