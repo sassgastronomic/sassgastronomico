@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -10,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { Solapa } from "@/components/solapa";
 import { formatearTiempoAbierta } from "@/lib/salon/tiempo";
 import { estaDemorado } from "@/lib/sector/tiempo";
 import { suscribirseConSesion } from "@/lib/supabase/realtime";
@@ -317,6 +317,10 @@ export function PantallaSector({
   }
 
   const pedidosVisibles = filtrarPorSolapa(pedidos, solapa);
+  // Cuál de las dos pestañas nombra al panel. Las dos ramas de abajo lo
+  // llevan, porque las dos **son** el panel.
+  const panelEtiquetadoPor =
+    solapa === "en_cocina" ? "solapa-en-cocina" : "solapa-listos";
 
   return (
     <div className="space-y-4">
@@ -374,40 +378,44 @@ export function PantallaSector({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Las dos primeras son pestañas de verdad —misma página, cambia
+            lo que se lista abajo— así que van dentro de un `tablist` y
+            apuntan al panel. La tercera es otra página (carga la carta
+            solo cuando se la mira) y por eso queda afuera: un
+            `role="tab"` sobre algo que navega le miente al lector de
+            pantalla. Las tres salen de `Solapa`. */}
         <div className="flex flex-wrap gap-2">
-          {/* Las solapas son chapas: la elegida va en esmalte sólido, las
-              otras en papel. Sin sombra — en operativa la sombra dura es
-              exclusiva del botón primario. */}
-          <button
-            type="button"
-            onClick={() => setSolapa("en_cocina")}
-            className={`px-6 py-3 ${CHAPA} ${TOCABLE} font-bold uppercase ${
-              solapa === "en_cocina"
-                ? "bg-esmalte text-esmalte-texto"
-                : "bg-papel text-tinta active:bg-crema"
-            }`}
+          <div
+            role="tablist"
+            aria-label="Secciones del sector"
+            className="flex flex-wrap gap-2"
           >
-            En cocina
-          </button>
-          <button
-            type="button"
-            onClick={() => setSolapa("listos")}
-            className={`px-6 py-3 ${CHAPA} ${TOCABLE} font-bold uppercase ${
-              solapa === "listos"
-                ? "bg-esmalte text-esmalte-texto"
-                : "bg-papel text-tinta active:bg-crema"
-            }`}
-          >
-            Listos
-          </button>
-          {/* Otra página (carga la carta solo cuando se la mira), con el
-              mismo aspecto de solapa. */}
-          <Link
+            <Solapa
+              densidad="operativa"
+              id="solapa-en-cocina"
+              panelId="panel-sector"
+              elegida={solapa === "en_cocina"}
+              onElegir={() => setSolapa("en_cocina")}
+            >
+              En cocina
+            </Solapa>
+            <Solapa
+              densidad="operativa"
+              id="solapa-listos"
+              panelId="panel-sector"
+              elegida={solapa === "listos"}
+              onElegir={() => setSolapa("listos")}
+            >
+              Listos
+            </Solapa>
+          </div>
+          {/* Afuera del `tablist`, con el mismo aspecto: es otra página. */}
+          <Solapa
+            densidad="operativa"
             href={`/app/sector/${sectorId}/disponibilidad`}
-            className={`flex items-center px-6 py-3 ${SECUNDARIO} uppercase`}
           >
             Disponibilidad
-          </Link>
+          </Solapa>
         </div>
 
         {wakeLockSoportado && (
@@ -426,13 +434,23 @@ export function PantallaSector({
       {pedidosVisibles.length === 0 ? (
         /* Estado vacío (sección 4.3): borde punteado, fondo papel, centrado.
            Es el patrón que el proyecto ya tenía bien y se conserva. */
-        <p className="rounded-chapa border-2 border-dashed border-borde-suave bg-papel px-6 py-16 text-center text-xl font-bold text-tinta-suave">
+        <p
+          role="tabpanel"
+          id="panel-sector"
+          aria-labelledby={panelEtiquetadoPor}
+          className="rounded-chapa border-2 border-dashed border-borde-suave bg-papel px-6 py-16 text-center text-xl font-bold text-tinta-suave"
+        >
           {solapa === "en_cocina"
             ? "No hay pedidos pendientes."
             : "No hay ítems listos todavía."}
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div
+          role="tabpanel"
+          id="panel-sector"
+          aria-labelledby={panelEtiquetadoPor}
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+        >
           {pedidosVisibles.map((pedido) => {
             const demorado = estaDemorado(pedido.inicio);
             // El atraso se avisa por fondo **y** por la pastilla DEMORADO:

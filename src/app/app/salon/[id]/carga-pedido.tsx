@@ -3,6 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { Hoja } from "@/components/hoja";
+import { IconoCruz, IconoMas, IconoMenos } from "@/components/iconos";
+import { Opcion } from "@/components/opcion";
+import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { idLocal } from "@/lib/id-local";
 
 import { confirmarPedido } from "./actions";
@@ -58,23 +66,33 @@ function normalizarBusqueda(texto: string): string {
     .toLowerCase();
 }
 
+/**
+ * Una fila de producto en la lista: el blanco de dedo que abre la hoja de
+ * personalizar. `borde-t-operativa` desde la segunda para arriba, calculado
+ * por índice y no con `divide-y`, que es 1px fijo mientras la densidad
+ * operativa pide 2.
+ */
 function FilaProducto({
   producto,
+  primera,
   onSeleccionar,
 }: {
   producto: ProductoPicker;
+  primera: boolean;
   onSeleccionar: (producto: ProductoPicker) => void;
 }) {
   return (
     <button
       type="button"
       onClick={() => onSeleccionar(producto)}
-      className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left active:bg-neutral-50"
+      className={`flex min-h-[var(--alto-operativa)] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-crema ${
+        primera ? "" : "borde-t-operativa border-tinta"
+      }`}
     >
-      <span className="min-w-0 text-base font-medium text-neutral-900">
+      <span className="min-w-0 text-base font-bold text-tinta">
         {producto.nombre}
       </span>
-      <span className="shrink-0 text-base font-semibold text-neutral-600">
+      <span className="shrink-0 text-base text-tinta-suave tabular-nums">
         {formateadorPrecio.format(producto.precio)}
       </span>
     </button>
@@ -88,26 +106,30 @@ function FilaProducto({
 // Lomitos vs. en Hamburguesas) serían indistinguibles si no.
 function FilaResultadoBusqueda({
   producto,
+  primera,
   onSeleccionar,
 }: {
   producto: ProductoPicker;
+  primera: boolean;
   onSeleccionar: (producto: ProductoPicker) => void;
 }) {
   return (
     <button
       type="button"
       onClick={() => onSeleccionar(producto)}
-      className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left active:bg-neutral-50"
+      className={`flex min-h-[var(--alto-operativa)] w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-crema ${
+        primera ? "" : "borde-t-operativa border-tinta"
+      }`}
     >
       <span className="min-w-0">
-        <span className="block text-base font-medium text-neutral-900">
+        <span className="block text-base font-bold text-tinta">
           {producto.nombre}
         </span>
-        <span className="block text-sm text-neutral-500">
+        <span className="block text-sm text-tinta-suave">
           {producto.categoriaNombre}
         </span>
       </span>
-      <span className="shrink-0 text-base font-semibold text-neutral-600">
+      <span className="shrink-0 text-base text-tinta-suave tabular-nums">
         {formateadorPrecio.format(producto.precio)}
       </span>
     </button>
@@ -120,9 +142,23 @@ function FilaResultadoBusqueda({
  * encontrar rápido, no explorar — por eso el buscador manda: categorías
  * como <details> cerrados por defecto (el mozo abre la que necesita), y
  * mientras hay texto escrito se reemplazan por una lista plana de
- * resultados. Las dos "hojas" (personalizar producto / revisar carrito)
- * ocupan toda la pantalla en vez de ser un modal chico, para no tener que
- * apuntar con precisión.
+ * resultados.
+ *
+ * **Las dos capas a pantalla completa pasaron a `Hoja`** (personalizar
+ * producto / revisar el pedido). Lo que ganan: Escape, foco atrapado,
+ * scroll del fondo bloqueado y clic afuera, que las tres hojas a mano no
+ * tenían. En un celular se siguen viendo igual —la hoja va a pantalla
+ * completa en anchos de celular, sección 4.4—, y en la tablet del mostrador
+ * pasan a ser una tarjeta centrada en vez de tapar el monitor.
+ *
+ * El botón de abajo de cada hoja va en el **pie** de la hoja y no en un
+ * `fixed bottom-0`, que es lo que eran: un `fixed` se escapa de la tarjeta
+ * en cuanto la hoja deja de ocupar la pantalla entera.
+ *
+ * Con la nota del ítem pasada a `Campo`, de los dos campos que sostenían el
+ * andamio de iOS de `globals.css` queda **uno**: el `<textarea>` de
+ * /{slug}/carta/piezas.tsx, que se va en el paso 11. Ahí recién se borra la
+ * regla.
  */
 export function CargaPedido({
   mesaId,
@@ -203,8 +239,8 @@ export function CargaPedido({
   // ActualizarEnVivo refresca la página cuando cambia un producto, una
   // categoría o un sector. Lo que está en el carrito y ya no figura acá se
   // apagó mientras el mozo armaba la ronda. No se saca solo — el mozo
-  // tiene que enterarse para avisarle a la mesa —: se marca en rojo y se
-  // bloquea el confirmar hasta que lo quite.
+  // tiene que enterarse para avisarle a la mesa —: se marca y se bloquea
+  // el confirmar hasta que lo quite.
   const idsDisponibles = useMemo(
     () =>
       new Set(
@@ -343,10 +379,20 @@ export function CargaPedido({
           capa propia (transform-gpu) y campo de texto común con teclado de
           búsqueda, no type="search", que en iOS suma su propia ✕ y una capa
           interna para el texto de ayuda. */}
-      <div className="sticky top-0 z-30 -mx-4 transform-gpu bg-neutral-50 px-4 pt-1 pb-3">
-        <div className="relative">
-          <input
-            ref={refBusqueda}
+      <div className="sticky top-0 z-30 -mx-4 transform-gpu bg-crema px-4 pt-1 pb-3">
+        {/* La ✕ es **hermana** del campo y no está encima de él. Antes iba
+            `absolute right-2`, y para que no se montara sobre el texto el
+            campo necesitaba un relleno derecho propio: eso es pisarle a la
+            densidad una clase que ya pone, y cuál gana lo decide el orden
+            en que Tailwind las genera. Al lado, además, es un blanco de
+            dedo de 52px en vez de los 36 que medía ahí adentro. */}
+        <div className="flex items-start gap-2">
+          <Campo
+            as="input"
+            id="buscar-producto"
+            etiqueta="Buscar producto"
+            etiquetaOculta
+            densidad="operativa"
             type="text"
             inputMode="search"
             enterKeyHint="search"
@@ -356,23 +402,25 @@ export function CargaPedido({
             value={busqueda}
             onChange={(evento) => setBusqueda(evento.target.value)}
             placeholder="Buscar producto…"
-            className="w-full appearance-none rounded-2xl border-2 border-neutral-300 bg-white py-4 pr-14 pl-5 text-lg outline-none focus:border-neutral-900"
+            ref={refBusqueda}
+            className="min-w-0 flex-1"
           />
           {busqueda.length > 0 && (
-            <button
+            <Boton
+              densidad="operativa"
+              variante="secundario"
               type="button"
               // Sin esto, tocar la ✕ le saca el foco al campo y cierra el
-              // teclado: para buscar otro producto había que volver a tocarlo.
+              // teclado: para buscar otro producto había que volver a
+              // tocarlo.
               onPointerDown={(evento) => evento.preventDefault()}
               onClick={() => {
                 setBusqueda("");
                 refBusqueda.current?.focus();
               }}
+              icono={<IconoCruz densidad="operativa" />}
               aria-label="Borrar búsqueda"
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full px-3 py-2 text-2xl leading-none font-bold text-neutral-400 active:bg-neutral-100"
-            >
-              ×
-            </button>
+            />
           )}
         </div>
       </div>
@@ -380,38 +428,40 @@ export function CargaPedido({
       {buscando ? (
         <div className="space-y-4 pb-24">
           {resultados.grupos.length === 0 && resultados.sueltos.length === 0 ? (
-            <p className="py-10 text-center text-base text-neutral-500">
+            <CajaDeEstado tono="vacio" densidad="operativa">
               No encontramos productos con ese nombre.
-            </p>
+            </CajaDeEstado>
           ) : (
             <>
               {resultados.grupos.map((grupo) => (
                 <div key={grupo.categoriaId}>
-                  <p className="mb-2 text-sm font-semibold text-neutral-500">
+                  <p className="mb-2 text-sm font-bold text-tinta-suave uppercase">
                     {grupo.categoriaNombre}
                   </p>
-                  <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-                    {grupo.productos.map((producto) => (
+                  <Tarjeta densidad="operativa" relleno="sin">
+                    {grupo.productos.map((producto, indice) => (
                       <FilaResultadoBusqueda
                         key={producto.id}
                         producto={producto}
+                        primera={indice === 0}
                         onSeleccionar={abrirEdicion}
                       />
                     ))}
-                  </div>
+                  </Tarjeta>
                 </div>
               ))}
 
               {resultados.sueltos.length > 0 && (
-                <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-                  {resultados.sueltos.map((producto) => (
+                <Tarjeta densidad="operativa" relleno="sin">
+                  {resultados.sueltos.map((producto, indice) => (
                     <FilaResultadoBusqueda
                       key={producto.id}
                       producto={producto}
+                      primera={indice === 0}
                       onSeleccionar={abrirEdicion}
                     />
                   ))}
-                </div>
+                </Tarjeta>
               )}
             </>
           )}
@@ -420,7 +470,7 @@ export function CargaPedido({
         <div className="space-y-4 pb-24">
           {accesosRapidos.length > 0 && (
             <div>
-              <p className="mb-2 text-sm font-semibold text-neutral-500">
+              <p className="mb-2 text-sm font-bold text-tinta-suave uppercase">
                 Más pedidos
               </p>
               <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
@@ -429,17 +479,17 @@ export function CargaPedido({
                     key={producto.id}
                     type="button"
                     onClick={() => abrirEdicion(producto)}
-                    className="flex w-40 shrink-0 flex-col justify-between rounded-2xl border-2 border-neutral-200 bg-white p-3 text-left active:bg-neutral-50"
+                    className="flex w-40 shrink-0 flex-col justify-between gap-2 rounded-chapa borde-operativa border-tinta bg-papel p-3 text-left active:bg-crema"
                   >
                     <span>
-                      <span className="line-clamp-2 text-sm font-bold text-neutral-900">
+                      <span className="line-clamp-2 text-sm font-bold text-tinta">
                         {producto.nombre}
                       </span>
-                      <span className="block truncate text-xs text-neutral-500">
+                      <span className="block truncate text-xs text-tinta-suave">
                         {producto.categoriaNombre}
                       </span>
                     </span>
-                    <span className="mt-2 text-sm font-semibold text-neutral-600">
+                    <span className="text-sm text-tinta-suave tabular-nums">
                       {formateadorPrecio.format(producto.precio)}
                     </span>
                   </button>
@@ -449,134 +499,154 @@ export function CargaPedido({
           )}
 
           {categorias.length === 0 ? (
-            <p className="py-10 text-center text-base text-neutral-500">
+            <CajaDeEstado tono="vacio" densidad="operativa">
               No hay productos disponibles para pedir ahora.
-            </p>
+            </CajaDeEstado>
           ) : (
-            <div className="space-y-3">
-              {categorias.map((categoria) => (
+            // Una sola superficie con los `<details>` adentro, igual que el
+            // listado de mesas: antes cada categoría era su propia chapa,
+            // o sea diez bordes y diez sombras apiladas.
+            <Tarjeta densidad="operativa" relleno="sin">
+              {categorias.map((categoria, indice) => (
                 <details
                   key={categoria.id}
-                  className="overflow-hidden rounded-2xl border border-neutral-200 bg-white"
+                  className={
+                    indice > 0 ? "borde-t-operativa border-tinta" : ""
+                  }
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 select-none">
-                    <span className="text-lg font-bold text-neutral-900">
+                  <summary className="flex min-h-[var(--alto-operativa)] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 select-none">
+                    <span className="text-lg font-bold text-tinta">
                       {categoria.nombre}
                     </span>
-                    <span className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-sm font-medium text-neutral-600">
+                    <Pastilla
+                      tono="neutro"
+                      densidad="operativa"
+                      className="tabular-nums"
+                    >
                       {categoria.productos.length}{" "}
                       {categoria.productos.length === 1
                         ? "producto"
                         : "productos"}
-                    </span>
+                    </Pastilla>
                   </summary>
-                  <div className="divide-y divide-neutral-100 border-t border-neutral-200">
+                  <div>
                     {categoria.productos.map((producto) => (
                       <FilaProducto
                         key={producto.id}
                         producto={producto}
+                        primera={false}
                         onSeleccionar={abrirEdicion}
                       />
                     ))}
                   </div>
                 </details>
               ))}
-            </div>
+            </Tarjeta>
           )}
         </div>
       )}
 
+      {/* La barra del carrito, fija abajo. No es una hoja: no tapa nada ni
+          atrapa el foco, es el resumen de lo que está armado y el camino a
+          revisarlo. Nunca convive con una hoja abierta —las dos
+          condiciones de abajo la apagan—, así que no necesita entrar en la
+          escala de capas del sistema. */}
       {carrito.length > 0 && !productoEnEdicion && !carritoAbierto && (
         <button
           type="button"
           onClick={() => setCarritoAbierto(true)}
-          className={`fixed inset-x-0 bottom-0 z-40 flex items-center justify-between px-5 py-4 text-white ${
+          className={`fixed inset-x-0 bottom-0 z-40 flex min-h-[var(--alto-primario)] items-center justify-between gap-3 px-5 py-4 ${
             lineasNoDisponibles > 0
-              ? "bg-red-700 active:bg-red-800"
-              : "bg-neutral-900 active:bg-neutral-800"
+              ? "bg-error-solido text-error-texto-solido active:bg-error-texto"
+              : "bg-esmalte text-esmalte-texto active:bg-esmalte-oscuro"
           }`}
         >
-          <span className="text-base font-semibold">
+          <span className="text-base font-bold">
             {lineasNoDisponibles > 0
               ? `${lineasNoDisponibles} no ${lineasNoDisponibles === 1 ? "disponible" : "disponibles"}`
               : `${cantidadCarrito} ${cantidadCarrito === 1 ? "ítem" : "ítems"}`}
           </span>
-          <span className="text-lg font-bold">
+          <span className="text-lg font-bold tabular-nums">
             {formateadorPrecio.format(totalCarrito)}
           </span>
-          <span className="text-base font-semibold">Ver pedido →</span>
+          <span className="text-base font-bold">Ver pedido</span>
         </button>
       )}
 
       {productoEnEdicion && (
-        <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white">
-          <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-4">
-            <button
+        <Hoja
+          densidad="operativa"
+          titulo={productoEnEdicion.nombre}
+          onCerrar={() => setProductoEnEdicion(null)}
+          etiquetaCerrar="Cancelar y volver a la carta"
+          pie={
+            <Boton
+              densidad="operativa"
+              ancho="lleno"
               type="button"
-              onClick={() => setProductoEnEdicion(null)}
-              className="text-base font-medium text-neutral-600"
+              onClick={agregarAlCarrito}
+              disabled={edicionNoDisponible}
             >
-              ← Cancelar
-            </button>
-          </div>
-
-          <div className="flex-1 space-y-6 px-4 py-5 pb-32">
+              {edicionNoDisponible
+                ? "No disponible"
+                : `Agregar — ${formateadorPrecio.format(totalEdicion)}`}
+            </Boton>
+          }
+        >
+          <div className="space-y-6">
             {edicionNoDisponible && (
-              <p
-                role="alert"
-                className="rounded-lg border-2 border-red-300 bg-red-50 px-4 py-3 text-base font-bold text-red-700"
-              >
+              <CajaDeEstado tono="error" densidad="operativa">
                 Este producto se acaba de quedar sin disponibilidad. No se
                 puede agregar.
-              </p>
+              </CajaDeEstado>
             )}
+
             <div>
-              <p className="text-2xl font-bold text-neutral-900">
-                {productoEnEdicion.nombre}
-              </p>
-              <p className="text-base text-neutral-500">
+              <p className="text-base text-tinta-suave">
                 {productoEnEdicion.categoriaNombre}
               </p>
               {productoEnEdicion.descripcion && (
-                <p className="mt-1 text-base text-neutral-500">
+                <p className="mt-1 text-base text-tinta-suave">
                   {productoEnEdicion.descripcion}
                 </p>
               )}
-              <p className="mt-2 text-xl font-semibold text-neutral-700">
+              <p className="mt-2 text-xl font-bold text-tinta tabular-nums">
                 {formateadorPrecio.format(productoEnEdicion.precio)}
               </p>
             </div>
 
             {productoEnEdicion.adicionales.length > 0 && (
               <div>
-                <p className="mb-2 text-base font-semibold text-neutral-900">
+                <p className="mb-2 text-base font-bold text-tinta">
                   Adicionales
                 </p>
                 <div className="space-y-2">
                   {productoEnEdicion.adicionales.map((adicional) => (
-                    <label
+                    // `checked` y no `defaultChecked`: la excepción de la
+                    // sección 4.6 — este control no viaja en ningún
+                    // `<form action={...}>`, así que no hay reset que lo
+                    // devuelva al valor del servidor.
+                    //
+                    // El precio va en `detalle`, debajo del nombre y dentro
+                    // de la misma fila clickeable. Antes estaba alineado a
+                    // la derecha, que es un lugar que `Opcion` no tiene: su
+                    // forma es control + texto + aclaración, y la
+                    // aclaración es exactamente lo que un "+$500" es.
+                    <Opcion
                       key={adicional.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border-2 border-neutral-200 px-4 py-3"
+                      tipo="checkbox"
+                      densidad="operativa"
+                      checked={adicionalesEdicion.has(adicional.id)}
+                      onChange={() => alternarAdicionalEdicion(adicional.id)}
+                      detalle={
+                        adicional.precioExtra > 0
+                          ? `+${formateadorPrecio.format(adicional.precioExtra)}`
+                          : undefined
+                      }
+                      className="borde-operativa border-tinta"
                     >
-                      <span className="flex items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={adicionalesEdicion.has(adicional.id)}
-                          onChange={() =>
-                            alternarAdicionalEdicion(adicional.id)
-                          }
-                          className="h-6 w-6 rounded border-neutral-300"
-                        />
-                        <span className="text-base font-medium text-neutral-900">
-                          {adicional.nombre}
-                        </span>
-                      </span>
-                      {adicional.precioExtra > 0 && (
-                        <span className="text-sm text-neutral-500">
-                          +{formateadorPrecio.format(adicional.precioExtra)}
-                        </span>
-                      )}
-                    </label>
+                      {adicional.nombre}
+                    </Opcion>
                   ))}
                 </div>
               </div>
@@ -590,210 +660,83 @@ export function CargaPedido({
                 la cocina una nota que el mozo ya no ve. */}
             <div>
               {notaAbierta ? (
-                <>
-                  <label
-                    htmlFor="nota-producto"
-                    className="mb-2 block text-base font-semibold text-neutral-900"
-                  >
-                    Nota (opcional)
-                  </label>
-                  <input
-                    id="nota-producto"
-                    type="text"
-                    // Recién montado, así que el foco y el teclado salen
-                    // solos: lo acaban de tocar para escribir.
-                    autoFocus
-                    maxLength={140}
-                    value={notaEdicion}
-                    onChange={(evento) => setNotaEdicion(evento.target.value)}
-                    placeholder='Ej: "sin sal", "bien cocida"'
-                    className="w-full rounded-xl border-2 border-neutral-200 px-4 py-3 text-base outline-none focus:border-neutral-900"
-                  />
-                </>
+                <Campo
+                  as="input"
+                  id="nota-producto"
+                  etiqueta="Nota (opcional)"
+                  densidad="operativa"
+                  type="text"
+                  // Recién montado, así que el foco y el teclado salen
+                  // solos: lo acaban de tocar para escribir.
+                  autoFocus
+                  maxLength={140}
+                  value={notaEdicion}
+                  onChange={(evento) => setNotaEdicion(evento.target.value)}
+                  placeholder='Ej: "sin sal", "bien cocida"'
+                />
               ) : (
-                <button
+                <Boton
+                  densidad="operativa"
+                  variante="secundario"
+                  ancho="lleno"
                   type="button"
                   onClick={() => setNotaAbierta(true)}
-                  className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-300 px-4 py-3 text-base font-semibold text-neutral-600 active:bg-neutral-50"
+                  icono={<IconoMas densidad="operativa" />}
                 >
-                  <span aria-hidden="true" className="text-xl leading-none">
-                    +
-                  </span>
                   Agregar aclaración
-                </button>
+                </Boton>
               )}
             </div>
 
             <div>
-              <p className="mb-2 text-base font-semibold text-neutral-900">
-                Cantidad
-              </p>
-              <div className="flex items-center justify-center gap-8">
-                <button
+              <p className="mb-2 text-base font-bold text-tinta">Cantidad</p>
+              <div
+                role="group"
+                aria-label={`Cantidad de ${productoEnEdicion.nombre}`}
+                className="flex items-center justify-center gap-8"
+              >
+                <Boton
+                  densidad="operativa"
+                  variante="secundario"
                   type="button"
                   onClick={() =>
                     setCantidadEdicion((cantidad) => Math.max(1, cantidad - 1))
                   }
+                  icono={<IconoMenos densidad="operativa" />}
                   aria-label="Restar cantidad"
-                  className="h-14 w-14 rounded-full bg-neutral-100 text-2xl font-bold text-neutral-900 active:bg-neutral-200"
-                >
-                  −
-                </button>
-                <span className="w-10 text-center text-3xl font-bold text-neutral-900">
+                />
+                <span className="w-10 text-center font-display text-display-sm tabular-nums">
                   {cantidadEdicion}
                 </span>
-                <button
+                <Boton
+                  densidad="operativa"
+                  variante="secundario"
                   type="button"
                   onClick={() => setCantidadEdicion((cantidad) => cantidad + 1)}
+                  icono={<IconoMas densidad="operativa" />}
                   aria-label="Sumar cantidad"
-                  className="h-14 w-14 rounded-full bg-neutral-100 text-2xl font-bold text-neutral-900 active:bg-neutral-200"
-                >
-                  +
-                </button>
+                />
               </div>
             </div>
           </div>
-
-          <div className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white p-4">
-            <button
-              type="button"
-              onClick={agregarAlCarrito}
-              disabled={edicionNoDisponible}
-              className="w-full rounded-2xl bg-neutral-900 px-5 py-5 text-xl font-bold text-white active:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {edicionNoDisponible
-                ? "No disponible"
-                : `Agregar — ${formateadorPrecio.format(totalEdicion)}`}
-            </button>
-          </div>
-        </div>
+        </Hoja>
       )}
 
       {carritoAbierto && (
-        <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white">
-          <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-4">
-            <button
-              type="button"
-              onClick={() => setCarritoAbierto(false)}
-              className="text-base font-medium text-neutral-600"
-            >
-              ← Seguir pidiendo
-            </button>
-          </div>
-
-          <div className="flex-1 space-y-3 px-4 py-5 pb-32">
-            <p className="text-2xl font-bold text-neutral-900">Tu pedido</p>
-
-            {carrito.length === 0 ? (
-              <p className="text-base text-neutral-500">
-                Todavía no agregaste nada.
-              </p>
-            ) : (
-              carrito.map((item) => {
-                const disponible = idsDisponibles.has(item.productoId);
-                return (
-                  <div
-                    key={item.clave}
-                    className={`rounded-2xl border-2 p-4 ${
-                      disponible ? "border-neutral-200" : "border-red-500 bg-red-50"
-                    }`}
-                  >
-                    {!disponible && (
-                      <p className="mb-2 text-base font-black text-red-700">
-                        No disponible — quitalo del pedido
-                      </p>
-                    )}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p
-                          className={`text-lg font-bold ${
-                            disponible
-                              ? "text-neutral-900"
-                              : "text-red-700 line-through"
-                          }`}
-                        >
-                          {item.nombre}
-                        </p>
-                        <p className="text-sm text-neutral-500">
-                          {item.categoriaNombre}
-                        </p>
-                      </div>
-                      <p className="shrink-0 text-lg font-semibold text-neutral-900">
-                        {formateadorPrecio.format(totalItem(item))}
-                      </p>
-                    </div>
-                    {item.adicionales.length > 0 && (
-                      <p className="mt-1 text-sm text-neutral-500">
-                        {item.adicionales.map((a) => a.nombre).join(", ")}
-                      </p>
-                    )}
-                    {item.nota && (
-                      <p className="mt-1 text-sm text-neutral-500 italic">
-                        &quot;{item.nota}&quot;
-                      </p>
-                    )}
-
-                    <div className="mt-3 flex items-center justify-between">
-                      <div className="flex items-center gap-4">
-                        <button
-                          type="button"
-                          onClick={() => cambiarCantidadLinea(item.clave, -1)}
-                          aria-label={`Restar cantidad de ${item.nombre}`}
-                          className="h-11 w-11 rounded-full bg-neutral-100 text-xl font-bold text-neutral-900 active:bg-neutral-200"
-                        >
-                          −
-                        </button>
-                        <span className="w-6 text-center text-xl font-bold text-neutral-900">
-                          {item.cantidad}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => cambiarCantidadLinea(item.clave, 1)}
-                          aria-label={`Sumar cantidad de ${item.nombre}`}
-                          className="h-11 w-11 rounded-full bg-neutral-100 text-xl font-bold text-neutral-900 active:bg-neutral-200"
-                        >
-                          +
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => quitarDelCarrito(item.clave)}
-                        className={
-                          disponible
-                            ? "text-base font-semibold text-red-700"
-                            : "rounded-xl bg-red-700 px-5 py-3 text-base font-bold text-white active:bg-red-800"
-                        }
-                      >
-                        Quitar
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-
-            {error && (
-              <p
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-base text-red-700"
-              >
-                {error}
-              </p>
-            )}
-          </div>
-
-          <div className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white p-4">
-            <button
+        <Hoja
+          densidad="operativa"
+          titulo="El pedido"
+          onCerrar={() => setCarritoAbierto(false)}
+          etiquetaCerrar="Seguir pidiendo"
+          pie={
+            <Boton
+              densidad="operativa"
+              variante={lineasNoDisponibles > 0 ? "peligro" : "primario"}
+              ancho="lleno"
               type="button"
               onClick={confirmar}
-              disabled={
-                pendiente || carrito.length === 0 || lineasNoDisponibles > 0
-              }
-              className={`w-full rounded-2xl px-5 py-5 text-xl font-bold text-white disabled:cursor-not-allowed ${
-                lineasNoDisponibles > 0
-                  ? "bg-red-700"
-                  : "bg-neutral-900 active:bg-neutral-700 disabled:opacity-60"
-              }`}
+              disabled={carrito.length === 0 || lineasNoDisponibles > 0}
+              cargando={pendiente}
             >
               {lineasNoDisponibles > 0
                 ? lineasNoDisponibles === 1
@@ -802,9 +745,139 @@ export function CargaPedido({
                 : pendiente
                   ? "Confirmando…"
                   : `Confirmar pedido — ${formateadorPrecio.format(totalCarrito)}`}
-            </button>
+            </Boton>
+          }
+        >
+          <div className="space-y-3">
+            {carrito.length === 0 ? (
+              <p className="text-base text-tinta-suave">
+                Todavía no agregaste nada.
+              </p>
+            ) : (
+              carrito.map((item) => {
+                const disponible = idsDisponibles.has(item.productoId);
+                return (
+                  <Tarjeta
+                    key={item.clave}
+                    densidad="operativa"
+                    as="article"
+                  >
+                    {/* Lo no disponible se avisa con una caja de error
+                        arriba de la línea y no pintando la tarjeta: la
+                        superficie ya trae su fondo, y dos clases de fondo
+                        sobre el mismo elemento las resuelve el orden en que
+                        Tailwind las genera. */}
+                    {!disponible && (
+                      <CajaDeEstado
+                        tono="error"
+                        densidad="operativa"
+                        className="mb-3"
+                      >
+                        No disponible — quitalo del pedido
+                      </CajaDeEstado>
+                    )}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p
+                          className={`text-lg font-bold ${
+                            disponible
+                              ? "text-tinta"
+                              : "text-error-texto line-through"
+                          }`}
+                        >
+                          {item.nombre}
+                        </p>
+                        <p className="text-sm text-tinta-suave">
+                          {item.categoriaNombre}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-lg font-bold text-tinta tabular-nums">
+                        {formateadorPrecio.format(totalItem(item))}
+                      </p>
+                    </div>
+                    {item.adicionales.length > 0 && (
+                      <p className="mt-1 text-sm text-tinta-suave">
+                        {item.adicionales.map((a) => a.nombre).join(", ")}
+                      </p>
+                    )}
+                    {item.nota && (
+                      <p className="mt-1 text-sm text-tinta-suave italic">
+                        &quot;{item.nota}&quot;
+                      </p>
+                    )}
+
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <div
+                        role="group"
+                        aria-label={`Cantidad de ${item.nombre}`}
+                        className="flex items-center gap-3"
+                      >
+                        <Boton
+                          densidad="operativa"
+                          variante="secundario"
+                          type="button"
+                          onClick={() => cambiarCantidadLinea(item.clave, -1)}
+                          icono={<IconoMenos densidad="operativa" />}
+                          aria-label={`Restar cantidad de ${item.nombre}`}
+                        />
+                        <span className="w-6 text-center text-xl font-bold text-tinta tabular-nums">
+                          {item.cantidad}
+                        </span>
+                        <Boton
+                          densidad="operativa"
+                          variante="secundario"
+                          type="button"
+                          onClick={() => cambiarCantidadLinea(item.clave, 1)}
+                          icono={<IconoMas densidad="operativa" />}
+                          aria-label={`Sumar cantidad de ${item.nombre}`}
+                        />
+                      </div>
+                      {/* Disponible: destructivo de poca jerarquía, que es
+                          el caso que hizo que `texto` acepte tono. No
+                          disponible: ahí quitarlo **es** lo que hay que
+                          hacer para poder confirmar, así que sube a
+                          `peligro`.
+
+                          Van como dos ramas y no con un ternario en la
+                          prop: `tono` solo existe en la rama `texto` de la
+                          unión de `Boton`, así que un
+                          `variante={x ? "texto" : "peligro"}` no compila.
+                          Es el compilador haciendo su trabajo — con una
+                          sola prop calculada, nada impediría escribir
+                          `variante="peligro" tono="error"`. */}
+                      {disponible ? (
+                        <Boton
+                          densidad="operativa"
+                          variante="texto"
+                          tono="error"
+                          type="button"
+                          onClick={() => quitarDelCarrito(item.clave)}
+                        >
+                          Quitar
+                        </Boton>
+                      ) : (
+                        <Boton
+                          densidad="operativa"
+                          variante="peligro"
+                          type="button"
+                          onClick={() => quitarDelCarrito(item.clave)}
+                        >
+                          Quitar
+                        </Boton>
+                      )}
+                    </div>
+                  </Tarjeta>
+                );
+              })
+            )}
+
+            {error && (
+              <CajaDeEstado tono="error" densidad="operativa">
+                {error}
+              </CajaDeEstado>
+            )}
           </div>
-        </div>
+        </Hoja>
       )}
     </div>
   );

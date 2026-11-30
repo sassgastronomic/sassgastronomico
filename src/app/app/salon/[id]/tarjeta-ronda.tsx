@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { IconoTilde } from "@/components/iconos";
+import { Tarjeta } from "@/components/tarjeta";
+
 /**
  * Una ronda en la lista de la mesa, y el destaque de la que se acaba de
  * cargar.
@@ -13,40 +17,38 @@ import { useEffect, useRef, useState } from "react";
  * lista de rondas está más abajo, fuera de la vista.
  *
  * Así que la ronda nueva se viene a buscar sola: se trae al centro de la
- * pantalla y se pinta de verde con un tilde. La prueba de que el pedido
+ * pantalla y se anuncia con una caja de éxito. La prueba de que el pedido
  * entró es la ronda **renderizada por el servidor**, no un cartel del
  * cliente diciendo que salió bien.
  *
  * Cuál es la nueva lo decide la página, con el número que viaja en
  * `?cargada=` (ver ./carga-pedido.tsx): mismo mecanismo de query param que
  * ya usa /app/salon para sus avisos.
+ *
+ * **El destaque cambió de forma en el paso 10, y por una razón del sistema
+ * y no de gusto.** Antes era el fondo entero de la tarjeta en verde claro,
+ * con el borde subido a 4px. Eso hoy no se puede escribir: la superficie de
+ * `Tarjeta` trae su `bg-papel`, y agregarle un `bg-exito-suave` por
+ * `className` deja dos clases de fondo sobre el mismo elemento, donde cuál
+ * gana lo decide el orden en que Tailwind las genera y no el orden del
+ * `className` — es la trampa que este sistema vino a sacar. El borde, por su
+ * lado, ya no distingue nada: la densidad operativa le pone 2px de tinta a
+ * cualquier tarjeta, así que el 4px era para separarse de un 1px que ya no
+ * existe.
+ *
+ * La caja de éxito dice lo mismo con más fuerza y sin pisar nada: ocupa el
+ * ancho, lleva la palabra y el tilde, y el color va donde el sistema ya
+ * tiene un lugar para el color.
  */
 
 /**
- * Cuánto dura el verde. Suficiente para que el mozo lo vea incluso si
+ * Cuánto dura el destaque. Suficiente para que el mozo lo vea incluso si
  * levantó la vista un segundo, y lo bastante corto para que no quede
  * mintiendo: la pantalla se vuelve a dibujar sola cuando cocina mueve algo
  * (ver ../actualizar-en-vivo.tsx), y una ronda de hace veinte minutos
  * marcada como "recién cargada" sería peor que no marcar nada.
  */
 const DESTAQUE_MS = 15_000;
-
-function IconoTilde({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={3}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M5 13l4 4L19 7" />
-    </svg>
-  );
-}
 
 export function TarjetaRonda({
   destacada,
@@ -55,7 +57,7 @@ export function TarjetaRonda({
   destacada: boolean;
   children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const [resaltada, setResaltada] = useState(destacada);
 
   useEffect(() => {
@@ -78,29 +80,23 @@ export function TarjetaRonda({
   }, [destacada]);
 
   return (
-    <div
-      ref={ref}
-      // Las dos ramas llevan el borde y el fondo completos: `border` y
-      // `border-4` (o `bg-white` y `bg-green-50`) juntos se resuelven por
-      // el orden del CSS, no por el de las clases.
-      className={`rounded-2xl p-4 transition-colors duration-700 ${
-        resaltada
-          ? "border-4 border-green-600 bg-green-50"
-          : "border border-neutral-200 bg-white"
-      }`}
-    >
+    <Tarjeta ref={ref} densidad="operativa" as="article">
       {resaltada && (
-        <p
-          // `role="status"`: el lector de pantalla lo anuncia solo, sin
-          // robarle el foco a nada.
-          role="status"
-          className="mb-3 flex items-center gap-2 text-lg font-bold text-green-800"
-        >
-          <IconoTilde className="h-6 w-6 shrink-0" />
-          Cargada
-        </p>
+        // `role="status"` en un envoltorio y no en la caja: `CajaDeEstado`
+        // se guarda su `role` para el tono `error`, que es el único que
+        // puede interrumpir lo que un lector de pantalla está leyendo.
+        // Mismo patrón que el cierre de caja del mostrador.
+        <div role="status" className="mb-3">
+          <CajaDeEstado
+            tono="exito"
+            densidad="operativa"
+            icono={<IconoTilde densidad="operativa" />}
+          >
+            Cargada
+          </CajaDeEstado>
+        </div>
       )}
       {children}
-    </div>
+    </Tarjeta>
   );
 }

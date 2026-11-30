@@ -373,10 +373,11 @@ Van en `src/components/`. Cada uno toma una prop `densidad: "cliente" |
 interacción según la tabla del punto 2. **Ninguna pantalla vuelve a escribir
 esas clases a mano.**
 
-Esta sección empezó con cuatro y hoy son ocho, y ninguna de las cuatro que
+Esta sección empezó con cuatro y hoy son nueve, y ninguna de las cinco que
 se sumaron se diseñó de entrada: todas aparecieron migrando. `Opcion` en el
-paso 4, `Interruptor` en el 5, `Pastilla` en el 7 y `Tarjeta` en el 9, al
-ratificarse.
+paso 4, `Interruptor` en el 5, `Pastilla` en el 7, `Tarjeta` en el 9 al
+ratificarse y `Solapa` en el 10. Con esa última no queda ninguna cadena
+repetida sin dueño.
 
 Hay además una pieza que **a propósito no es un componente**: el vacío en
 línea de la sección 4.3.
@@ -397,6 +398,16 @@ Campo: label (obligatorio) + input/select/textarea + ayuda + error
   la accesibilidad se respetó aunque el estilo no.
 - Fondo `papel`, borde según densidad, radio según densidad.
 - **16px de letra en móvil, sin excepción.**
+- `claseControl` es la única forma de llegar al `<input>` desde una pantalla:
+  `className` va al bloque (etiqueta + control + error). Entró en el paso 10
+  por el código del QR del mozo, que necesita la monoespaciada y mayúsculas —
+  ocho caracteres que se leen uno por uno contra la pantalla de un cliente, en
+  un alfabeto que excluye I, L, O y U justamente para que no se confundan con
+  1 y 0, y eso solo se nota si todos los caracteres miden lo mismo. **Es para
+  lo que la densidad no define**: tipografía, mayúsculas, alineado,
+  `tabular-nums`. Nunca para el tamaño, el relleno, el borde ni el color —
+  ésos los pone la densidad, y una segunda clase de la misma propiedad la
+  resuelve el orden en que Tailwind la genera.
 - Nunca un `<select>` controlado por estado de React dentro de un
   `<form action={...}>`: React 19 resetea los campos tras el envío y el DOM
   vuelve a la primera opción sin que React lo note. Ya nos costó cuatro
@@ -422,6 +433,26 @@ Variantes: `primario`, `secundario`, `peligro`, `texto`.
   flojo, y hoy conviven cuatro opacidades distintas sin criterio.
 - Icono opcional a la izquierda. Un botón con solo icono lleva `aria-label`.
 - Estado cargando: ver punto 6.
+- **`texto` acepta un `tono`, y es la única variante que lo acepta.** Los
+  cuatro semánticos de la sección 3, con el color de la palabra en el `texto`
+  del par y el `hover:`/`active:` yendo al `solido` del mismo tono — y no a
+  `esmalte`, que es a donde va un `texto` sin tono: sobre una acción
+  destructiva, ponerse verde al tocarla la contradice.
+
+  Esto no contradice la decisión del paso 9 de no meterle tonos a `Boton`:
+  ahí se hablaba de botones **con fondo**, donde un relleno de colores
+  arbitrarios abre la puerta a un arcoíris. `texto` no tiene fondo ni borde,
+  así que el tono es nada más que el color de la palabra. Lo pide el
+  **destructivo de poca jerarquía**: `peligro` está bien para el botón que
+  rechaza un pedido entre otros dos, pero "Quitar" un ítem del carrito,
+  "Cerrar la cuenta…" al final de cada mesa y "Cancelar pedido" en la última
+  fila de una tarjeta no merecen ese peso, y al pasar a `texto` —que es
+  `tinta`— perdían el rojo que tenían antes.
+
+  Lo impone el compilador: un `variante="primario" tono="error"` no compila, y
+  tampoco un `variante={x ? "texto" : "peligro"}` con un `tono` calculado. Una
+  pantalla que necesita las dos escribe las dos ramas, que es lo que hace el
+  "Quitar" del carrito del salón.
 
 ### 4.3 `CajaDeEstado`
 
@@ -462,7 +493,14 @@ adicionales de un producto.
 Reemplaza 10 lugares con 7 cadenas y dos patrones de fondo distintos, con
 `z-50` y `z-60` sin regla escrita.
 
-- Un único `z-index`, definido como token.
+- Un único `z-index`, definido como token (`--z-hoja`). Hay **un** segundo
+  token de capa, `--z-tapa`, y un solo consumidor: el aviso de "esta mesa se
+  cerró" de /app/salon. Es el único lugar del sistema donde algo tiene que
+  estar arriba de un diálogo modal — el mozo puede tener la hoja del carrito
+  abierta cuando otro mozo cierra la cuenta, y con el mismo `z` gana la hoja
+  por ir después en el DOM, así que seguiría tocando "Confirmar" sobre una
+  cuenta que ya no existe. Antes era un `z-60` suelto en esa pantalla, uno de
+  los dos que `--z-hoja` vino a reemplazar.
 - Fondo: `--color-velo`, que es `tinta` al 60%, en las tres densidades.
 - Encabezado con título, botón de cerrar con `aria-label`, y el contenido con
   scroll propio.
@@ -493,7 +531,23 @@ ocupa todo y no hay afuera, así que ahí cierran Escape y el botón. De `sm`
 para arriba el contenedor deja un marco de 16px alrededor de la tarjeta, y
 ese marco es el afuera.
 
-### 4.5 `Pastilla`### 4.5 `Pastilla`
+**El pie es una ranura aparte** (`pie`), para la acción principal. Va fuera
+del scroll del contenido, igual que el encabezado, con el separador de la
+densidad arriba.
+
+Existe porque las cuatro hojas del salón y del mostrador tenían su botón en
+un `fixed inset-x-0 bottom-0`: eso funciona mientras la capa tapa la pantalla
+entera y se escapa de la tarjeta en cuanto deja de taparla, o sea desde que
+la regla del ancho entró en vigencia. Es el mismo error de fondo que la regla
+vieja de arriba, en otro lugar.
+
+El botón de cerrar es un `Boton variante="texto"` con el icono `cruz` del
+juego de la sección 5, y no un `✕` de texto en un `<button>` a mano: así
+hereda el alto mínimo de la densidad —el relleno que tenía dejaba 32px de
+alto, por debajo de los 52 que la regla 5 le pide a un blanco de dedo en
+operativa— y el `aria-label` lo garantiza el tipo.
+
+### 4.5 `Pastilla`
 
 Reemplaza la misma cadena copiada en cuatro listados: usuarios, zonas,
 comercios y el dueño de un comercio.
@@ -643,36 +697,132 @@ Es redondo, contra el canto recto del resto del sistema, y está en la tabla
 de la sección 3: un riel rectangular con perilla cuadrada se lee como barra
 de progreso.
 
+### 4.9 `Solapa`
+
+La pestaña de la operativa. Reemplaza a `SOLAPA`, `SOLAPA_ELEGIDA` y
+`SOLAPA_SUELTA`, que eran tres cadenas repetidas en **cuatro** tiras: las
+pestañas del mostrador, el link a Disponibilidad, la vuelta desde
+Disponibilidad y la pantalla de sector.
+
+**No es un `Boton`, y eso es lo que la hizo esperar hasta el paso 10.** Una
+solapa elegida usa el color del primario para decir "estás acá", no para
+decir "ésta es la acción", y `Boton` ata la sombra dura a la variante: en
+operativa el relieve es exclusivo del primario, así que una solapa hecha con
+`variante="primario"` levanta una sombra que la regla no le da. La otra
+salida era separar la sombra de la variante en `Boton`, y esa regla de
+`Boton` está bien. Lo que hay acá no es una acción: es estado de navegación.
+
+**Tres formas, tres elementos**, porque la semántica de cada una es distinta
+— y es la razón por la que `role` no es una prop libre:
+
+| Forma | Cuándo | Qué es |
+| --- | --- | --- |
+| Pestaña | Misma página, cambia lo que se muestra abajo | `<button role="tab">`, con `id` propio y `aria-controls` al panel |
+| Link | Otra página con el mismo aspecto | `<Link>`. **Sin** `role="tab"`, aunque se dibuje igual |
+| Actual | La página en la que ya estás, en una tira de links | `<span aria-current="page">` |
+
+Un `role="tab"` suelto no significa nada: tiene que vivir dentro de un
+`role="tablist"` y apuntar a un `role="tabpanel"` que lo referencie de vuelta
+con `aria-labelledby`. Por eso el `id` y el `panelId` son obligatorios en esa
+forma, y por eso el link va **fuera** del `tablist` — anunciar "pestaña"
+sobre algo que cambia de página es mentir. De las cuatro tiras, una sola
+tenía ese cableado completo antes del paso 10.
+
+- **Sin `uppercase` en operativa**, al revés de lo que hacían las cuatro
+  tiras. Esas cadenas son del diseño viejo y contradicen la tabla de la
+  sección 2, que reserva las mayúsculas de la operativa para las pastillas de
+  estado: manda el doc. De paso compra el ancho que la solapa más larga
+  necesitaba — "Listos para entregar" con un contador al lado, en una tira de
+  tres que se reparte el ancho de un celular, es el renglón más apretado de
+  la pantalla.
+- **Sin sombra en ninguna densidad**, tampoco en cliente: la sombra dura de
+  la sección 2 es de lo clickeable, y una tira con relieve se lee como tres
+  botones en fila en vez de como una pestaña elegida.
+- La elegida no responde al toque: ya estás ahí, y un `active:` que no lleva
+  a ninguna parte miente.
+- `ancho="reparte"` es `flex-1`, para las tres del mostrador que se parten el
+  ancho. Por defecto `auto`, que es lo que quieren las dos del sector.
+
+**El contador va adentro del componente**, no como un número suelto al lado.
+El caso que lo justifica: un cliente pregunta por su pedido y el del
+mostrador tiene que ver de un vistazo que hay cuatro esperando en otra
+pestaña, sin entrar a mirar.
+
+Y se anuncia entero. `cantidad` viene siempre con su `unidad`, en las dos
+formas escritas a mano (`{ uno: "pedido", varios: "pedidos" }`) y no con una
+regla de plural: el número se ve y no se lee, y al lado hay un `sr-only` con
+la frase completa. Así se escucha "Listos para entregar, 4 pedidos" en vez de
+"Listos para entregar 4", que es lo que decía hasta el paso 10 — la pastilla
+vivía dentro del `<button>` y nada explicaba qué era ese 4. Que `unidad` sea
+obligatoria cuando hay `cantidad` lo impone el compilador, igual que el
+`aria-label` de un botón de solo icono.
+
 ---
 
 ## 5. Iconos
 
-Hoy hay 12 y están todos en `src/app/[slug]/iconos.tsx`, o sea que son solo del
-cliente. La app interna y la operativa no tienen ninguno, y por eso se apoyan
-tanto en el color y en el tamaño de letra para comunicar.
-
-Se hace **un set propio compartido**, en `src/components/iconos/`:
+Están en `src/components/iconos/`, hechos en el paso 10. Hasta entonces los
+únicos del producto eran los doce de `src/app/[slug]/iconos.tsx`, o sea solo
+del cliente: la app interna y la operativa no tenían ninguno, y por eso se
+apoyaban tanto en el color y en el tamaño de letra para comunicar.
 
 - `viewBox="0 0 24 24"`, sin relleno, solo trazo.
 - Grosor: `2.4` en interna, `2.8` en cliente, `3.2` en operativa. La chapa pide
-  trazo gordo.
+  trazo gordo. Va como número en un `Record` del componente y no como token de
+  CSS, porque `stroke-width` es un atributo del `<svg>`: no hay nada que
+  escribir a mano en un `className`, y ese `Record` es el único lugar donde
+  viven los tres valores.
+- Tamaño por densidad: 24px en cliente y operativa, 16px en interna, elegidos
+  para el cuerpo de cada audiencia. `className` lo puede pisar, y es lo único
+  que una pantalla le pasa — hay lugares donde el icono **es** el contenido de
+  un botón, como el `+` y el `−` de la cantidad, y ahí 24px queda perdido en
+  el medio.
 - `stroke-linecap="round"`, `stroke-linejoin="round"`. Es un remate de trazo,
   no una forma: ablanda la punta de la línea sin redondear ninguna superficie,
   así que no contradice el canto recto. Decir que es "el único redondeo del
   sistema" sería falso —el radio, el checkbox y el interruptor tienen su forma
   propia porque la forma es lo que comunica qué hacen; están los tres nombrados
   en la sección 3, "Forma"—, pero sí es el único que no responde a un control.
-- `currentColor` siempre, para que hereden el color del texto.
-- Decorativo: `aria-hidden="true"`. Con significado propio:
-  `role="img"` + `aria-label`.
+- `currentColor` siempre, y ningún color propio: el icono hereda el del texto,
+  así que un botón primario, una pastilla de error y un link le dan el suyo sin
+  que el icono sepa de ninguno.
+- Decorativo: `aria-hidden="true"`, que es el caso normal — el icono repite lo
+  que ya dice el texto de al lado. Con significado propio: `role="img"` +
+  `aria-label`, y eso lo decide la presencia de la prop `etiqueta`, no una
+  convención que se olvida.
+- `shrink-0` siempre: casi todos viven en una fila flex al lado de un texto que
+  puede ser largo, y sin eso el icono se achata antes de que el texto se corte.
 - Nunca emoji.
 
-Primeros doce, por orden de necesidad: volver, más, menos, tilde, cruz, reloj,
-persona, mesa, olla, vaso, moto, bolsa.
+Son **trece**: los doce que estaban nombrados —volver, más, menos, tilde,
+cruz, reloj, persona, mesa, olla, vaso, moto, bolsa— más `atencion`, el
+triángulo que llena la ranura `icono` de `CajaDeEstado`, que existía desde el
+paso 7 y no tenía con qué llenarse. De los doce, cuatro todavía no tienen
+consumidor (olla, vaso, moto, bolsa): son del mostrador y del cliente, y los
+usa el paso 11.
 
-**Van al final de la implementación**, a propósito: la operativa comunica hoy
-casi todo con color y tamaño de letra, y el color es justamente lo que se
-redefine en el paso 1. Puestos antes, hay que rehacerlos.
+**Se adelantaron del final del plan al paso 10.** El motivo por el que iban
+últimos era que la operativa comunica casi todo con color y que el color se
+redefinía en el paso 1, así que hacerlos antes significaba rehacerlos. La
+paleta quedó cerrada ahí, y las pantallas que los piden son las del paso 10:
+dejarlos para después obligaba a volver a abrir once archivos.
+
+**Quién lleva iconos y quién no** sale de la tabla de la sección 2, y no es
+una preferencia: el mozo y el mostrador sí, la cocina y la barra no. Por eso
+la disponibilidad de un sector es la única pantalla del paso 10 que no
+recibió ninguno — se lee de pie, de reojo, a un metro, con las manos
+ocupadas, y ahí la palabra grande gana.
+
+Un icono que no tiene quién lo use no entra al juego. En el paso 10 se
+dibujaron también una flecha "seguir" y una lupa, y se tiraron: los tres links
+que empezaban con `→` pasaron a ser `Boton`, que ya se ve tocable sin una
+flecha que lo explique, y el buscador del salón quedó con su texto de ayuda y
+la ✕ al lado. El set se mide por lo que resuelve, no por lo que cubre.
+
+**`src/app/[slug]/iconos.tsx` sigue existiendo** y es el del cliente, con sus
+doce. Se unifica en el paso 11, cuando esa zona se migre: tiene el trazo fijo
+en `2` y un `rx="2"` dibujado a mano en el icono de copiar, que es un radio
+que el sistema no tiene.
 
 ---
 
@@ -787,18 +937,22 @@ componentes en la mano.
 | **7** | Los componentes que faltan: `Boton`, `CajaDeEstado`, `Pastilla` y `Hoja` | Van antes de seguir migrando, porque si no cada archivo se toca dos veces. Acá también entra la franja de carga de la sección 6, que vive dentro de `Boton` |
 | **8** | El resto de la interna: los 5 listados de la carta, la vista previa, los 6 wrappers de nuevo/\[id\], `app/layout.tsx`, `app/menu.tsx` y el login | Es la zona que los pasos 4 a 6 dejaron a medias: migraron los `formulario.tsx` y ningún listado. El login entra acá porque quedó afuera de todas las zonas |
 | **9** | Mostrador y caja, más `components/disponibilidad/*` y `app/error.tsx` | 250 ocurrencias entre `pedidos/pantalla-mostrador.tsx` y `caja/pantalla-caja.tsx`, que no entraban en ninguna zona de los pasos anteriores. Es la **primera zona operativa**, así que es donde la densidad se usa en serio por primera vez: acá se ratificó `Tarjeta`, creció `Interruptor` y `Hoja` reemplazó sus dos primeras capas a mano |
-| **10** | La operativa: salón, sector y el QR del mozo | Acá entran las 10 capas que reemplaza `Hoja`, que en la interna no tiene ningún consumidor |
+| **10** | La operativa: salón, sector y el QR del mozo | 413 ocurrencias en 11 archivos, con `carga-pedido.tsx` a la cabeza. Acá nació `Solapa` —la novena, y la última que faltaba— , `texto` ganó su tono, `Hoja` ganó el pie y se adelantó el juego de iconos de la sección 5, que estaba agendado para el final |
 | **11** | El cliente: la landing, la carta, la mesa y el seguimiento | Último porque es el que más superficie tiene y el único que ya está frente a gente de afuera |
 
 **`app/page.tsx`, el inicio del dueño, no está en la lista a propósito.** Hoy
 solo saluda, así que no se normaliza: se rediseña cuando se decida qué
 muestra.
 
-Lo que queda afuera de los 11 pasos y hay que agendar: **el set de iconos
-compartido** de la sección 5, que estaba en el plan viejo y se cayó al
-reordenar, y **el `loading.tsx` de la interna** con la franja en el
-encabezado (sección 6). Los dos se suman, no reemplazan nada, así que pueden
-ir en cualquier momento después del 7.
+Lo que queda afuera de los 11 pasos y hay que agendar: **el `loading.tsx` de
+la interna** con la franja en el encabezado (sección 6). Se suma, no reemplaza
+nada, así que puede ir en cualquier momento.
+
+El **set de iconos compartido** de la sección 5 también estaba acá y se hizo
+en el paso 10: las pantallas que lo pedían eran justo las de ese paso, y
+dejarlo para el final significaba volver a abrir once archivos. Lo que queda
+de él es unificar los doce del cliente (`src/app/[slug]/iconos.tsx`) cuando
+se migre esa zona, en el paso 11.
 
 ---
 
@@ -812,34 +966,28 @@ ir en cualquier momento después del 7.
 - **La hoja imprimible del QR**, que tiene su propio problema: es vectorial y va
   a terminar grabada en madera o acrílico, así que no comparte casi nada con
   este sistema. Se diseña cuando se construya.
-- **La solapa de la operativa**, que no puede ser un `Boton`. Una solapa
-  elegida usa el color del primario para decir "estás acá", no para decir
-  "esta es la acción", y `Boton` ata la sombra dura a la variante: en
-  operativa el relieve es exclusivo del botón primario, así que una solapa
-  hecha con `Boton variante="primario"` levanta una sombra que la regla no le
-  da. Hoy son tres cadenas (`SOLAPA`, `SOLAPA_ELEGIDA`, `SOLAPA_SUELTA`)
-  repetidas en **cuatro** tiras: la pantalla de sector, las pestañas del
-  mostrador, el link a Disponibilidad y la vuelta desde Disponibilidad. Las
-  salidas son un componente `Solapa` —que además podría llevar el
-  `role="tab"` y el `aria-selected`, que hoy cada pantalla escribe— o separar
-  la sombra de la variante en `Boton`.
+- **La superficie clickeable, y la superficie con tono.** `Tarjeta` es un
+  `div`, un `form`, una `section` o un `article`: nunca un link ni un botón. Y
+  su fondo es `papel` en las tres densidades, así que un `bg-*-suave` por
+  `className` deja dos clases de fondo sobre el mismo elemento, donde gana la
+  que Tailwind genere última.
 
-  **Cuando se construya `Solapa`, el contador va adentro del componente**, no
-  como un número suelto al lado. El caso que lo justifica: un cliente
-  pregunta por su pedido y el del mostrador tiene que ver de un vistazo que
-  hay cuatro esperando en "Listos" sin entrar a mirar. Y tiene que anunciarse
-  bien: hoy el número es una `Pastilla` adentro del `<button>`, así que un
-  lector de pantalla lee "Listos para entregar 4" sin decir qué es ese 4. El
-  componente tiene que resolver que se lea como "Listos para entregar, 4
-  pedidos".
-- **El destructivo de poca jerarquía.** La sección 4.2 tiene `peligro` como
-  variante **con fondo**, y eso está bien para el botón que rechaza un pedido
-  entre otros dos. Pero hay dos acciones destructivas que no merecen ese
-  peso —"Quitar" un ítem de un pedido que se está editando y "Cancelar
-  pedido" en la fila de abajo de la tarjeta— y ahí la única variante de poca
-  jerarquía es `texto`, que es `tinta`: el rojo desaparece. Antes las dos
-  eran texto rojo. Las salidas son una quinta variante, o que `texto` acepte
-  el tono de error.
+  El paso 10 se topó con las dos cosas juntas en la grilla de mesas del
+  salón, que son tejas tocables y de colores: verde para libre, ámbar para
+  ocupada, azul con borde de 4px para la que tiene platos listos. Se
+  resolvieron **con la respuesta que el sistema ya tenía** —superficie neutra
+  y el estado en una `Pastilla`, igual que /app/mesas y las tarjetas del
+  mostrador—, y el borde con el layout escrito una sola vez en un componente
+  local de esa pantalla. El azul sólido sigue saltando igual, porque sigue
+  siendo el único sólido de la pantalla.
+
+  Lo mismo pasó tres veces más: la ronda recién cargada (que era la tarjeta
+  pintada de verde y ahora es una `CajaDeEstado tono="exito"` adentro), la
+  línea no disponible del carrito y la del borrador del QR. Las cuatro
+  quedaron bien. Lo que queda por decidir es si `Tarjeta` debería poder ser
+  el elemento clickeable —hoy la teja del salón es el único lugar donde la
+  cadena de la superficie se escribe fuera del componente— o si la regla es
+  justamente que una superficie no se toca y lo tocable va adentro.
 - **El color de una categoría**, que no es lo mismo que el color de un estado.
   Los cuatro semánticos responden "¿salió bien o mal?", y hay datos que solo
   responden "¿de qué tipo es?": el plan de un comercio, el rol de un usuario.

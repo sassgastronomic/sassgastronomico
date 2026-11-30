@@ -1,6 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { IconoAtencion, IconoTilde, IconoVolver } from "@/components/iconos";
+import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { obtenerCajaAbierta } from "@/lib/caja/caja";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { formatearPrecio } from "@/lib/landing/precios";
@@ -39,45 +43,14 @@ import { Confirmacion } from "./confirmacion";
 function Marco({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-6 pb-8">
-      <Link
+      <Boton
         href="/app/salon"
-        className="inline-block text-base font-medium text-neutral-600"
+        densidad="operativa"
+        variante="texto"
+        icono={<IconoVolver densidad="operativa" />}
       >
-        ← Mesas
-      </Link>
-      {children}
-    </div>
-  );
-}
-
-const TONO = {
-  neutral: "border-neutral-300 bg-white text-neutral-900",
-  ambar: "border-amber-300 bg-amber-50 text-amber-950",
-  rojo: "border-red-300 bg-red-50 text-red-950",
-} as const;
-
-/**
- * Un estado que no se puede cargar, explicado en una tarjeta grande. Nunca
- * un error técnico: el mozo tiene al cliente mirándolo, necesita saber qué
- * decirle.
- */
-function Aviso({
-  tono,
-  titulo,
-  children,
-}: {
-  tono: keyof typeof TONO;
-  titulo: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      role="alert"
-      className={`space-y-3 rounded-2xl border-2 p-6 ${TONO[tono]}`}
-    >
-      <h1 className="text-2xl leading-tight font-bold text-balance">
-        {titulo}
-      </h1>
+        Mesas
+      </Boton>
       {children}
     </div>
   );
@@ -108,73 +81,87 @@ function DetalleBorrador({
   return (
     <section aria-labelledby="titulo-detalle" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="titulo-detalle" className="text-lg font-bold text-neutral-900">
+        <h2 id="titulo-detalle" className="font-display text-xl uppercase">
           Lo que pidió
         </h2>
-        <span className="text-sm text-neutral-500">
+        <span className="text-sm text-tinta-suave">
           {unidades} {unidades === 1 ? "unidad" : "unidades"} · código{" "}
-          <span className="font-bold tracking-widest tabular-nums">
+          <span className="font-codigo font-bold tracking-widest">
             {borrador.codigo}
           </span>
         </span>
       </div>
 
-      <ul className="divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-        {borrador.items.map((item, indice) => (
-          <li
-            // El borrador no tiene ids de línea, y el orden no cambia nunca
-            // (es el que armó el cliente): el índice alcanza como clave.
-            key={indice}
-            className={`flex items-start justify-between gap-4 px-4 py-3 ${
-              avisarFaltas && !item.disponible ? "bg-red-50" : ""
-            }`}
-          >
-            <div className="min-w-0">
-              <p className="text-lg font-bold text-neutral-900">
-                {item.cantidad}×{" "}
-                {item.nombre ?? "Un producto que ya no está en la carta"}
+      {/* `<ul>` adentro de la superficie y no `as` de la tarjeta: `Tarjeta`
+          no pinta listas, y acá hace falta que siga siendo una lista para
+          que un lector de pantalla diga "lista de 4 elementos". */}
+      <Tarjeta densidad="operativa" relleno="sin">
+        <ul>
+          {borrador.items.map((item, indice) => (
+            <li
+              // El borrador no tiene ids de línea, y el orden no cambia
+              // nunca (es el que armó el cliente): el índice alcanza como
+              // clave.
+              key={indice}
+              className={`flex items-start justify-between gap-4 px-4 py-3 ${
+                indice > 0 ? "borde-t-operativa border-tinta" : ""
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-lg font-bold text-tinta">
+                  {item.cantidad}×{" "}
+                  {item.nombre ?? "Un producto que ya no está en la carta"}
+                </p>
+                {item.categoria_nombre && (
+                  <p className="text-sm text-tinta-suave">
+                    {item.categoria_nombre}
+                  </p>
+                )}
+                {item.adicionales.length > 0 && (
+                  <p className="text-sm text-tinta-suave">
+                    Con: {item.adicionales.map((a) => a.nombre).join(", ")}
+                  </p>
+                )}
+                {item.nota && (
+                  <p className="text-base font-bold text-aviso-texto">
+                    &quot;{item.nota}&quot;
+                  </p>
+                )}
+                {/* Lo no disponible pasó de pintar la fila entera de rojo a
+                    una pastilla: la fila vive sobre la superficie de la
+                    tarjeta, que ya trae su fondo. */}
+                {avisarFaltas && !item.disponible && (
+                  <Pastilla
+                    tono="error"
+                    densidad="operativa"
+                    intensidad="solido"
+                    className="mt-1"
+                  >
+                    Ya no está disponible
+                  </Pastilla>
+                )}
+                {/* Los agregados caídos no bloquean nada: la base los
+                    filtra y carga la línea sin ellos. Se avisa para que el
+                    mozo se lo diga al cliente antes y no después. */}
+                {avisarFaltas && item.adicionales_caidos > 0 && (
+                  <p className="mt-1 text-sm font-bold text-aviso-texto">
+                    {item.adicionales_caidos === 1
+                      ? "Un agregado que eligió ya no está: va sin eso"
+                      : `${item.adicionales_caidos} agregados que eligió ya no están: va sin eso`}
+                  </p>
+                )}
+              </div>
+              <p className="shrink-0 text-base font-bold tabular-nums">
+                {formatearPrecio(item.subtotal)}
               </p>
-              {item.categoria_nombre && (
-                <p className="text-sm text-neutral-500">
-                  {item.categoria_nombre}
-                </p>
-              )}
-              {item.adicionales.length > 0 && (
-                <p className="text-sm text-neutral-700">
-                  Con: {item.adicionales.map((a) => a.nombre).join(", ")}
-                </p>
-              )}
-              {item.nota && (
-                <p className="text-base font-semibold text-amber-800">
-                  &quot;{item.nota}&quot;
-                </p>
-              )}
-              {avisarFaltas && !item.disponible && (
-                <p className="mt-1 text-sm font-bold text-red-800">
-                  Ya no está disponible
-                </p>
-              )}
-              {/* Los agregados caídos no bloquean nada: la base los filtra
-                  y carga la línea sin ellos. Se avisa para que el mozo se
-                  lo diga al cliente antes y no después. */}
-              {avisarFaltas && item.adicionales_caidos > 0 && (
-                <p className="mt-1 text-sm font-semibold text-amber-800">
-                  {item.adicionales_caidos === 1
-                    ? "Un agregado que eligió ya no está: va sin eso"
-                    : `${item.adicionales_caidos} agregados que eligió ya no están: va sin eso`}
-                </p>
-              )}
-            </div>
-            <p className="shrink-0 text-base font-semibold tabular-nums">
-              {formatearPrecio(item.subtotal)}
-            </p>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      </Tarjeta>
 
       <div className="flex items-baseline justify-between gap-4 px-1">
-        <span className="text-lg font-bold text-neutral-900">Total</span>
-        <span className="text-2xl font-black text-neutral-900 tabular-nums">
+        <span className="text-lg font-bold text-tinta">Total</span>
+        <span className="font-display text-xl tabular-nums">
           {formatearPrecio(borrador.total)}
         </span>
       </div>
@@ -214,18 +201,25 @@ export default async function PaginaCodigoQr({
   if (!esCodigoBorrador(normalizado)) {
     return (
       <Marco>
-        <Aviso tono="ambar" titulo="Ese código no es válido">
-          <p className="text-base">
-            Un código del cliente tiene 8 letras y números. Si lo estás
-            tipeando, fijate de copiarlo igual que en su pantalla.
-          </p>
-          <Link
-            href="/app/qr"
-            className="inline-block rounded-xl bg-amber-900 px-5 py-3 text-base font-bold text-white"
-          >
-            Escribir el código de nuevo
-          </Link>
-        </Aviso>
+        {/* El `Aviso` local se fue entero: era un `role="alert"` con tres
+            paletas a mano, y es exactamente lo que `CajaDeEstado` hace —
+            con el título, el icono y la acción en sus propios huecos, y con
+            el `role="alert"` reservado para el tono de error, que es el
+            único que puede interrumpir a un lector de pantalla. */}
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="Ese código no es válido"
+          icono={<IconoAtencion densidad="operativa" />}
+          accion={
+            <Boton href="/app/qr" densidad="operativa" variante="secundario">
+              Escribir el código de nuevo
+            </Boton>
+          }
+        >
+          Un código del cliente tiene 8 letras y números. Si lo estás
+          tipeando, fijate de copiarlo igual que en su pantalla.
+        </CajaDeEstado>
       </Marco>
     );
   }
@@ -244,19 +238,21 @@ export default async function PaginaCodigoQr({
   if (!borrador || borrador.comercio_id !== contexto.comercio.id) {
     return (
       <Marco>
-        <Aviso tono="ambar" titulo="Ese código no existe o ya se borró">
-          <p className="text-base">
-            Puede que el cliente lo haya armado hace mucho —los códigos
-            valen 30 minutos— o que esté mostrando el de otro local. Pedile
-            que lo arme de nuevo desde el QR de la mesa.
-          </p>
-          <Link
-            href="/app/salon"
-            className="inline-block rounded-xl bg-amber-900 px-5 py-3 text-base font-bold text-white"
-          >
-            Cargarlo a mano en una mesa
-          </Link>
-        </Aviso>
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="Ese código no existe o ya se borró"
+          icono={<IconoAtencion densidad="operativa" />}
+          accion={
+            <Boton href="/app/salon" densidad="operativa" variante="secundario">
+              Cargarlo a mano en una mesa
+            </Boton>
+          }
+        >
+          Puede que el cliente lo haya armado hace mucho —los códigos valen
+          30 minutos— o que esté mostrando el de otro local. Pedile que lo
+          arme de nuevo desde el QR de la mesa.
+        </CajaDeEstado>
       </Marco>
     );
   }
@@ -267,9 +263,28 @@ export default async function PaginaCodigoQr({
     const cargado = borrador.cargado;
     return (
       <Marco>
-        <Aviso tono="neutral" titulo="Este pedido ya está cargado">
+        {/* Tono `exito` y no neutro: el segundo escaneo del mismo QR no es
+            un problema, es la respuesta a "¿entró?". Era la única de las
+            tres paletas del `Aviso` local que no decía nada. */}
+        <CajaDeEstado
+          tono="exito"
+          densidad="operativa"
+          titulo="Este pedido ya está cargado"
+          icono={<IconoTilde densidad="operativa" />}
+          accion={
+            cargado?.mesa_id ? (
+              <Boton
+                href={`/app/salon/${cargado.mesa_id}`}
+                densidad="operativa"
+                variante="secundario"
+              >
+                Ver {cargado.mesa_nombre ?? "la mesa"}
+              </Boton>
+            ) : undefined
+          }
+        >
           {cargado ? (
-            <p className="text-lg">
+            <>
               Entró como la{" "}
               <strong className="font-bold">
                 ronda #{cargado.pedido_numero ?? "—"}
@@ -281,22 +296,14 @@ export default async function PaginaCodigoQr({
                 </>
               )}
               . No hace falta cargarlo otra vez.
-            </p>
+            </>
           ) : (
-            <p className="text-lg">
+            <>
               Ya se usó para cargar una ronda. No hace falta cargarlo otra
               vez.
-            </p>
+            </>
           )}
-          {cargado?.mesa_id && (
-            <Link
-              href={`/app/salon/${cargado.mesa_id}`}
-              className="inline-block rounded-xl bg-neutral-900 px-5 py-3 text-base font-bold text-white"
-            >
-              Ver {cargado.mesa_nombre ?? "la mesa"}
-            </Link>
-          )}
-        </Aviso>
+        </CajaDeEstado>
         <DetalleBorrador borrador={borrador} avisarFaltas={false} />
       </Marco>
     );
@@ -305,19 +312,21 @@ export default async function PaginaCodigoQr({
   if (borrador.estado === "vencido") {
     return (
       <Marco>
-        <Aviso tono="ambar" titulo="Este código venció">
-          <p className="text-base">
-            Un código vale 30 minutos desde que el cliente lo arma. Pedile
-            que lo arme de nuevo con el QR de la mesa: en su pantalla ya le
-            aparece el botón para hacerlo, con el pedido guardado.
-          </p>
-          <Link
-            href="/app/salon"
-            className="inline-block rounded-xl bg-amber-900 px-5 py-3 text-base font-bold text-white"
-          >
-            Cargarlo a mano en una mesa
-          </Link>
-        </Aviso>
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="Este código venció"
+          icono={<IconoAtencion densidad="operativa" />}
+          accion={
+            <Boton href="/app/salon" densidad="operativa" variante="secundario">
+              Cargarlo a mano en una mesa
+            </Boton>
+          }
+        >
+          Un código vale 30 minutos desde que el cliente lo arma. Pedile que
+          lo arme de nuevo con el QR de la mesa: en su pantalla ya le
+          aparece el botón para hacerlo, con el pedido guardado.
+        </CajaDeEstado>
         <DetalleBorrador borrador={borrador} />
       </Marco>
     );
@@ -342,10 +351,10 @@ export default async function PaginaCodigoQr({
   return (
     <Marco>
       <div>
-        <h1 className="text-2xl leading-tight font-bold text-neutral-900">
+        <h1 className="font-display text-display-sm uppercase">
           Pedido del cliente
         </h1>
-        <p className="mt-1 text-base text-neutral-600">
+        <p className="mt-1 text-base text-tinta-suave">
           Todavía no entró a la cocina. Elegí la mesa y confirmá.
         </p>
       </div>
@@ -354,13 +363,14 @@ export default async function PaginaCodigoQr({
           nuevos, no el que un cliente ya tiene en la mano. Mismo criterio
           que `convertir_borrador_qr`, que tampoco lo revalida. */}
       {!contexto.comercio.qr_mesa_activo && (
-        <p className="rounded-2xl border-2 border-neutral-300 bg-white px-4 py-4 text-base text-neutral-700">
-          <strong className="font-bold">
-            El pedido por QR está apagado ahora.
-          </strong>{" "}
+        <CajaDeEstado
+          tono="atencion"
+          densidad="operativa"
+          titulo="El pedido por QR está apagado ahora"
+        >
           Este código se armó antes de que lo apagaran, así que se puede
           cargar igual.
-        </p>
+        </CajaDeEstado>
       )}
 
       <DetalleBorrador borrador={borrador} />
@@ -369,37 +379,44 @@ export default async function PaginaCodigoQr({
         // Todo o nada: `crear_ronda_en_cuenta` corta con la primera línea
         // que no esté disponible, así que no se ofrece un botón que no
         // puede funcionar.
-        <Aviso tono="rojo" titulo="Así no se puede cargar">
-          <p className="text-base">
-            Lo que está marcado en rojo ya no se vende. Decile al cliente
-            que arme el pedido de nuevo sin eso, o cargáselo a mano con lo
-            que sí hay.
-          </p>
-          <Link
-            href="/app/salon"
-            className="inline-block rounded-xl bg-red-900 px-5 py-3 text-base font-bold text-white"
-          >
-            Cargarlo a mano en una mesa
-          </Link>
-        </Aviso>
+        <CajaDeEstado
+          tono="error"
+          densidad="operativa"
+          titulo="Así no se puede cargar"
+          accion={
+            <Boton href="/app/salon" densidad="operativa" variante="secundario">
+              Cargarlo a mano en una mesa
+            </Boton>
+          }
+        >
+          Lo que está marcado arriba ya no se vende. Decile al cliente que
+          arme el pedido de nuevo sin eso, o cargáselo a mano con lo que sí
+          hay.
+        </CajaDeEstado>
       ) : !cajaAbierta ? (
         // Sin caja no entra ningún pedido: lo rechaza el trigger
         // `pedido_numero` en la base. Se avisa en vez de dejar tocar un
         // botón que va a fallar.
-        <Aviso tono="ambar" titulo="La caja no está abierta">
-          <p className="text-base">
-            Sin la caja abierta no entra ningún pedido. Pedile al mostrador
-            que la abra y volvé a escanear el código del cliente: sigue
-            valiendo.
-          </p>
-        </Aviso>
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="La caja no está abierta"
+          icono={<IconoAtencion densidad="operativa" />}
+        >
+          Sin la caja abierta no entra ningún pedido. Pedile al mostrador
+          que la abra y volvé a escanear el código del cliente: sigue
+          valiendo.
+        </CajaDeEstado>
       ) : zonas.length === 0 ? (
-        <Aviso tono="ambar" titulo="No hay mesas donde cargarlo">
-          <p className="text-base">
-            Este local todavía no tiene mesas activas. Pedile al dueño que
-            las cargue en &quot;Configurar mesas&quot;.
-          </p>
-        </Aviso>
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="No hay mesas donde cargarlo"
+          icono={<IconoAtencion densidad="operativa" />}
+        >
+          Este local todavía no tiene mesas activas. Pedile al dueño que las
+          cargue en &quot;Configurar mesas&quot;.
+        </CajaDeEstado>
       ) : (
         <Confirmacion
           codigo={borrador.codigo}

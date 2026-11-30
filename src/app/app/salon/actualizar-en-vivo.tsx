@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { IconoAtencion, IconoVolver } from "@/components/iconos";
 import { suscribirseConSesion } from "@/lib/supabase/realtime";
 
 /**
@@ -137,20 +139,30 @@ export function ActualizarEnVivo({
     return (
       <div
         role="alertdialog"
-        className="fixed inset-0 z-60 flex flex-col items-center justify-center gap-6 bg-white px-6 text-center"
+        // `z-tapa` y no `z-hoja`: este aviso tiene que tapar **también** a
+        // una hoja abierta. El mozo puede estar con el carrito abierto
+        // cuando otro mozo cierra la cuenta, y con el mismo z gana la hoja
+        // por ir después en el DOM — seguiría tocando "Confirmar" sobre una
+        // cuenta que ya no existe. Antes era un `z-60` suelto, que es uno de
+        // los dos que el token vino a reemplazar.
+        className="fixed z-tapa inset-0 flex flex-col items-center justify-center gap-6 bg-papel px-6 text-center"
       >
-        <p className="text-3xl font-black text-neutral-900">
+        <IconoAtencion densidad="operativa" className="h-12 w-12" />
+        <p className="font-display text-display-md uppercase">
           Esta mesa se cerró
         </p>
-        <p className="text-lg text-neutral-600">
+        <p className="text-base text-tinta-suave">
           La cuenta ya está cerrada: no se le puede cargar ni entregar nada.
         </p>
-        <Link
+        <Boton
           href="/app/salon"
-          className="w-full max-w-sm rounded-2xl bg-neutral-900 px-5 py-5 text-xl font-bold text-white active:bg-neutral-700"
+          densidad="operativa"
+          ancho="lleno"
+          className="max-w-sm"
+          icono={<IconoVolver densidad="operativa" />}
         >
           Volver a las mesas
-        </Link>
+        </Boton>
       </div>
     );
   }
@@ -158,8 +170,12 @@ export function ActualizarEnVivo({
   if (conectado) return null;
 
   return (
-    <p className="rounded-lg border-2 border-amber-300 bg-amber-50 px-4 py-3 text-base font-bold text-amber-800">
+    <CajaDeEstado
+      tono="aviso"
+      densidad="operativa"
+      icono={<IconoAtencion densidad="operativa" />}
+    >
       Reconectando… lo que veas puede no estar al día.
-    </p>
+    </CajaDeEstado>
   );
 }

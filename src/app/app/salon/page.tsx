@@ -1,6 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { IconoAtencion, IconoMesa } from "@/components/iconos";
+import { Pastilla } from "@/components/pastilla";
 import { obtenerCajaAbierta } from "@/lib/caja/caja";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteSalon } from "@/lib/mesas/validacion";
@@ -117,27 +120,41 @@ export default async function PaginaSalon({
     <div className="space-y-6 pb-8">
       <ActualizarEnVivo comercioId={contexto.comercio.id} />
 
-      <h1 className="text-xl font-semibold text-neutral-900">
-        Atender mesas
-      </h1>
+      <h1 className="font-display text-display-sm uppercase">Atender mesas</h1>
 
       {mesasConListos.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-bold tracking-wide text-blue-800 uppercase">
+        <section aria-labelledby="titulo-para-llevar" className="space-y-2">
+          <h2
+            id="titulo-para-llevar"
+            className="text-sm font-bold text-atencion-texto"
+          >
             Listo para llevar
           </h2>
+          {/* Eran links pintados enteros de azul. Ahora son botones
+              secundarios con la cuenta en una pastilla sólida: el azul
+              sigue siendo el único sólido de la pantalla, así que salta
+              igual, y de paso no hay cuatro rectángulos de color
+              compitiendo con el listado de abajo. */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {mesasConListos.map((mesa) => (
-              <Link
+              <Boton
                 key={mesa.id}
                 href={`/app/salon/${mesa.id}`}
-                className="flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-blue-600 px-5 py-4 text-white active:bg-blue-700"
+                densidad="operativa"
+                variante="secundario"
+                ancho="lleno"
+                icono={<IconoMesa densidad="operativa" />}
               >
-                <span className="text-xl font-bold">{mesa.nombre}</span>
-                <span className="text-base font-semibold">
-                  {mesa.cuenta?.listos} para llevar →
-                </span>
-              </Link>
+                {mesa.nombre}
+                <Pastilla
+                  tono="atencion"
+                  densidad="operativa"
+                  intensidad="solido"
+                  className="tabular-nums"
+                >
+                  {mesa.cuenta?.listos} para llevar
+                </Pastilla>
+              </Boton>
             ))}
           </div>
         </section>
@@ -147,30 +164,26 @@ export default async function PaginaSalon({
           rechaza). El mozo no puede abrirla: se lo pide al mostrador. Se
           actualiza solo cuando la abren (ActualizarEnVivo escucha cajas). */}
       {!cajaAbierta && (
-        <p
-          role="alert"
-          className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-4 text-base text-amber-950"
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="La caja no está abierta"
+          icono={<IconoAtencion densidad="operativa" />}
         >
-          <strong className="font-bold">La caja no está abierta.</strong>{" "}
           Pedile al mostrador que la abra para empezar a atender mesas.
-        </p>
+        </CajaDeEstado>
       )}
 
       {mensajeError && (
-        <p
-          role="alert"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-base text-amber-800"
-        >
+        <CajaDeEstado tono="aviso" densidad="operativa">
           {mensajeError}
-        </p>
+        </CajaDeEstado>
       )}
 
       {zonas.length === 0 && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-          <p className="text-base text-neutral-500">
-            No hay mesas activas para atender todavía.
-          </p>
-        </div>
+        <CajaDeEstado tono="vacio" densidad="operativa">
+          No hay mesas activas para atender todavía.
+        </CajaDeEstado>
       )}
 
       {zonas.length > 0 && (

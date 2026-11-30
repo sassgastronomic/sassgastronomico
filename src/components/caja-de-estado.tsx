@@ -65,10 +65,12 @@ type Props = {
   /** Título opcional arriba del contenido. */
   titulo?: string;
   /**
-   * El icono del tono, a la izquierda. Queda como ranura y hoy nadie la
-   * usa: el set compartido de la sección 5 todavía no existe. La caja
-   * **nunca** depende del icono para comunicar — siempre lleva palabra, que
-   * es la regla 2 de la sección 8.
+   * El icono del tono, a la izquierda. La ranura existía desde el paso 7 y
+   * recién en el 10 tuvo con qué llenarse, cuando se hizo el juego
+   * compartido de la sección 5. La caja **nunca** depende del icono para
+   * comunicar — siempre lleva palabra, que es la regla 2 de la sección 8,
+   * y por eso en interna casi ninguna lo lleva: ahí el icono es ruido al
+   * lado de 13px de texto.
    */
   icono?: ReactNode;
   /** Un botón de acción, debajo del contenido. En `vacio` va centrado. */

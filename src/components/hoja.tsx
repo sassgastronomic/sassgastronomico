@@ -2,6 +2,9 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
+import { Boton } from "./boton";
+import { IconoCruz } from "./iconos";
+
 /**
  * La hoja del sistema de diseño (docs/DISENO.md, 4.4).
  *
@@ -41,19 +44,27 @@ type Densidad = "cliente" | "operativa" | "interna";
  */
 const DENSIDAD: Record<
   Densidad,
-  { tarjeta: string; titulo: string; borde: string; separador: string }
+  {
+    tarjeta: string;
+    titulo: string;
+    borde: string;
+    separador: string;
+    separadorPie: string;
+  }
 > = {
   cliente: {
     tarjeta: "sm:max-w-xl",
     titulo: "font-display text-display-sm uppercase",
     borde: "borde-cliente border-tinta",
     separador: "borde-b-cliente border-tinta",
+    separadorPie: "borde-t-cliente border-tinta",
   },
   operativa: {
     tarjeta: "sm:max-w-lg",
     titulo: "font-display text-xl uppercase",
     borde: "borde-operativa border-tinta",
     separador: "borde-b-operativa border-tinta",
+    separadorPie: "borde-t-operativa border-tinta",
   },
   interna: {
     // El único radio que vuelve al cerrar la pantalla completa: en celular
@@ -62,6 +73,7 @@ const DENSIDAD: Record<
     titulo: "text-lg font-extrabold",
     borde: "borde-interna border-borde-suave",
     separador: "borde-b-interna border-borde-suave",
+    separadorPie: "borde-t-interna border-borde-suave",
   },
 };
 
@@ -81,6 +93,7 @@ export function Hoja({
   onCerrar,
   etiquetaCerrar = "Cerrar",
   children,
+  pie,
   className,
 }: {
   densidad: Densidad;
@@ -89,6 +102,18 @@ export function Hoja({
   /** El `aria-label` del botón de cerrar. */
   etiquetaCerrar?: string;
   children: ReactNode;
+  /**
+   * La acción principal, fija abajo de la hoja — no entra al scroll del
+   * contenido, igual que el encabezado no entra.
+   *
+   * **Es una prop y no algo que el contenido resuelva solo**, y la razón es
+   * que las cuatro hojas del salón lo hacían con `fixed inset-x-0 bottom-0`:
+   * eso funcionaba cuando la hoja tapaba la pantalla entera, pero con la
+   * tarjeta centrada de `sm` para arriba (sección 4.4) el botón se escapa
+   * de la tarjeta y queda pegado al borde del monitor. Acá va dentro de la
+   * columna flex, así que se queda en la tarjeta en los dos tamaños.
+   */
+  pie?: ReactNode;
   className?: string;
 }) {
   const d = DENSIDAD[densidad];
@@ -194,15 +219,26 @@ export function Hoja({
           <h2 id={idTitulo} className={d.titulo}>
             {titulo}
           </h2>
-          <button
+          {/* Era un `<button>` a mano con un `✕` de texto. Pasa a `Boton`
+              con el icono del juego compartido, y con eso gana dos cosas que
+              no tenía: el alto mínimo de la densidad —el `px-2 py-1` de
+              antes daba 32px de alto, por debajo de los 52 que la regla 5
+              le pide a un blanco de dedo en operativa— y el `aria-label`
+              garantizado por el tipo, en vez de por acordarse.
+
+              `ref` llega al `<button>` por `soloNativas`: en React 19 es
+              una prop común de un componente de función, así que el foco
+              que la hoja le pone al abrirse sigue funcionando igual. */}
+          <Boton
             ref={refCerrar}
+            densidad={densidad}
+            variante="texto"
             type="button"
             onClick={onCerrar}
+            icono={<IconoCruz densidad={densidad} />}
             aria-label={etiquetaCerrar}
-            className="shrink-0 rounded-interna px-2 py-1 text-lg leading-none text-tinta-suave transition-colors hover:text-esmalte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-esmalte"
-          >
-            ✕
-          </button>
+            className="px-2"
+          />
         </div>
 
         {/* El contenido tiene su propio scroll: el encabezado queda fijo
@@ -211,6 +247,16 @@ export function Hoja({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           {children}
         </div>
+
+        {pie && (
+          // El separador del pie va escrito entero en la tabla de arriba y
+          // no derivado del de abajo: una clase armada con un `replace`
+          // —o con un template— no la detecta Tailwind, así que
+          // `borde-t-operativa` nunca se habría generado.
+          <div className={`shrink-0 px-4 py-3 ${d.separadorPie}`}>
+            {pie}
+          </div>
+        )}
       </div>
     </div>
   );

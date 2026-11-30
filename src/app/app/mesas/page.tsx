@@ -133,10 +133,10 @@ export default async function PaginaMesas({
   return (
     <div className="space-y-6">
       {zonaInactiva && (
-        <p className="rounded-interna border-aviso-texto borde-interna bg-aviso-suave px-4 py-3 text-sm text-aviso-texto">
+        <CajaDeEstado tono="aviso" densidad="interna">
           Esa mesa pertenece a una zona inactiva: activá la zona para poder
           editarla.
-        </p>
+        </CajaDeEstado>
       )}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-lg font-extrabold">Mesas</h1>

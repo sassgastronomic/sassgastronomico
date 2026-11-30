@@ -107,6 +107,26 @@ type Comun = {
   error?: string;
   /** Esconde la etiqueta de la vista, no del lector de pantalla. */
   etiquetaOculta?: boolean;
+  /**
+   * Clases **para el control**, no para el bloque: `className` va al
+   * `<div>` que envuelve etiqueta, control y error, y hasta el paso 10 no
+   * había forma de llegar al `<input>`.
+   *
+   * Lo pidió el código del QR del mozo, que necesita la monoespaciada del
+   * sistema y mayúsculas: ocho caracteres que se leen uno por uno
+   * comparándolos con la pantalla de un cliente, en un alfabeto que
+   * justamente excluye I, L, O y U para que no se confundan con 1 y 0. Sin
+   * esto, ese campo se quedaba escrito a mano.
+   *
+   * **Es para lo que la densidad no define**: tipografía, mayúsculas,
+   * alineado, `tabular-nums`. Nunca para el tamaño de letra, el relleno, el
+   * borde ni el color — ésos los pone la densidad, y una segunda clase de
+   * la misma propiedad se resuelve por el orden en que Tailwind la genera y
+   * no por el orden del `className`. En particular el tamaño: todo campo va
+   * en `text-campo` (16px) y no se pisa, que es la regla 4 de la sección 8
+   * y lo que evita que Safari en iOS agrande la página al enfocar.
+   */
+  claseControl?: string;
   /** Al lado de la etiqueta: un "Editar", un "Volver a generar". */
   accionEtiqueta?: ReactNode;
   /** Clases del contenedor, para el margen o el `grid` que lo rodea. */
@@ -124,8 +144,17 @@ type Props =
   | (Comun & { as: "textarea" } & PropsNativas<"textarea">);
 
 export function Campo(props: Props) {
-  const { id, etiqueta, densidad, ayuda, error, etiquetaOculta, accionEtiqueta, className } =
-    props;
+  const {
+    id,
+    etiqueta,
+    densidad,
+    ayuda,
+    error,
+    etiquetaOculta,
+    accionEtiqueta,
+    claseControl,
+    className,
+  } = props;
 
   const d = DENSIDAD[densidad];
   const idAyuda = ayuda ? `${id}-ayuda` : undefined;
@@ -135,7 +164,10 @@ export function Campo(props: Props) {
     CONTROL_BASE,
     d.control,
     error ? "border-error-solido" : d.bordeNormal,
-  ].join(" ");
+    claseControl ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   // `aria-describedby` y no `aria-errormessage`: el soporte de
   // `aria-errormessage` todavía es irregular, y con `describedby` el lector
@@ -199,6 +231,7 @@ const CLAVES_PROPIAS = [
   "error",
   "etiquetaOculta",
   "accionEtiqueta",
+  "claseControl",
   "className",
   "as",
 ] as const;

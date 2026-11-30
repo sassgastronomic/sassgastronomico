@@ -26,6 +26,71 @@ type Densidad = "cliente" | "operativa" | "interna";
 type Variante = "primario" | "secundario" | "peligro" | "texto";
 
 /**
+ * El tono de la variante `texto`, y **solo** de esa variante.
+ *
+ * Esto no contradice la decisión del paso 9 de no meterle tonos a `Boton`:
+ * ahí se hablaba de botones **con fondo**, donde un relleno de colores
+ * arbitrarios abre la puerta a un arcoíris de botones por toda la app. La
+ * variante `texto` no tiene fondo ni borde, así que el tono es nada más que
+ * el color de la palabra.
+ *
+ * Existe por el destructivo de poca jerarquía, que estaba anotado en la
+ * sección 10: `peligro` es la variante con fondo y está bien para el botón
+ * que rechaza un pedido entre otros dos, pero "Quitar" un ítem del carrito y
+ * "Cancelar pedido" en la última fila de una tarjeta no merecen ese peso.
+ * Antes eran texto rojo, y al pasar a `texto` —que es `tinta`— el rojo
+ * desaparecía.
+ *
+ * Son los cuatro semánticos de la sección 3, que es la misma tabla que leen
+ * `CajaDeEstado`, `Pastilla` e `Interruptor`: no es una paleta nueva. Hoy el
+ * único con consumidores es `error`.
+ */
+export type TonoBotonTexto = "error" | "aviso" | "exito" | "atencion";
+
+/**
+ * El par de cada tono: el color de la palabra y hacia dónde va al tocarla.
+ *
+ * El realce es el `solido` del mismo tono y no `esmalte`, que es a donde va
+ * un `texto` sin tono: sobre una acción destructiva, pasar a verde al tocar
+ * la contradice. `solido` es la versión más fuerte del mismo significado,
+ * que es exactamente lo que tiene que decir una pulsación.
+ *
+ * Las cadenas van **literales y completas**, con el `hover:` y el `active:`
+ * escritos adentro, porque Tailwind no detecta una clase armada con un
+ * template: `hover:${realce}` no genera nada. Es la misma razón por la que
+ * `Pastilla` repite sus diez pares a mano.
+ */
+const TONO_TEXTO: Record<
+  TonoBotonTexto,
+  { color: string; hover: string; active: string }
+> = {
+  error: {
+    color: "text-error-texto",
+    hover:
+      "transition-colors hover:text-error-solido hover:underline underline-offset-2",
+    active: "active:text-error-solido",
+  },
+  aviso: {
+    color: "text-aviso-texto",
+    hover:
+      "transition-colors hover:text-aviso-solido hover:underline underline-offset-2",
+    active: "active:text-aviso-solido",
+  },
+  exito: {
+    color: "text-exito-texto",
+    hover:
+      "transition-colors hover:text-exito-solido hover:underline underline-offset-2",
+    active: "active:text-exito-solido",
+  },
+  atencion: {
+    color: "text-atencion-texto",
+    hover:
+      "transition-colors hover:text-atencion-solido hover:underline underline-offset-2",
+    active: "active:text-atencion-solido",
+  },
+};
+
+/**
  * Lo que cambia entre audiencias (tabla de la sección 2). Ninguna pantalla
  * vuelve a escribir estas clases.
  *
@@ -101,18 +166,30 @@ const VARIANTE: Record<Variante, string> = {
     "bg-papel text-tinta disabled:bg-apagado disabled:text-crema",
   peligro:
     "bg-error-solido text-error-texto-solido disabled:bg-apagado disabled:text-crema",
-  texto: "bg-transparent text-tinta disabled:bg-transparent disabled:text-apagado",
+  // **Sin `text-*`**, al revés de las otras tres: el color de la palabra lo
+  // pone el tono, o `tinta` cuando no hay ninguno. Si la cadena trajera su
+  // `text-tinta`, con un tono habría dos clases de `color` sobre el mismo
+  // elemento y cuál gana lo resuelve el orden en que Tailwind las genera,
+  // no el orden del `className` — la trampa que este sistema vino a sacar.
+  texto: "bg-transparent disabled:bg-transparent disabled:text-apagado",
 };
 
 /** Lo que responde al dedo o al mouse, por densidad y variante. */
-function interaccion(densidad: Densidad, variante: Variante, conSombra: boolean) {
+function interaccion(
+  densidad: Densidad,
+  variante: Variante,
+  conSombra: boolean,
+  tono: TonoBotonTexto | undefined,
+) {
   if (densidad === "interna") {
     // Mouse: `hover:` con transición. Sin sombra nunca.
     const hover: Record<Variante, string> = {
       primario: "transition-colors hover:bg-esmalte-oscuro",
       secundario: "transition-colors hover:bg-crema",
       peligro: "transition-colors hover:bg-error-texto",
-      texto: "transition-colors hover:text-esmalte hover:underline underline-offset-2",
+      texto: tono
+        ? TONO_TEXTO[tono].hover
+        : "transition-colors hover:text-esmalte hover:underline underline-offset-2",
     };
     return hover[variante];
   }
@@ -125,7 +202,7 @@ function interaccion(densidad: Densidad, variante: Variante, conSombra: boolean)
     return "active:translate-x-px active:translate-y-px active:shadow-chapa-sm";
   }
   if (variante === "texto") {
-    return "active:text-esmalte";
+    return tono ? TONO_TEXTO[tono].active : "active:text-esmalte";
   }
   return "active:bg-crema";
 }
@@ -144,10 +221,17 @@ function llevaSombra(densidad: Densidad, variante: Variante): boolean {
   return false;
 }
 
+/**
+ * El tono acotado a `texto`, por el compilador y no por una convención: un
+ * `<Boton variante="primario" tono="error">` no compila. Es la misma forma
+ * que usa `Interruptor` para su `type="submit"` sin handler.
+ */
+type ConVariante =
+  | { variante: "texto"; tono?: TonoBotonTexto }
+  | { variante?: "primario" | "secundario" | "peligro"; tono?: undefined };
+
 type Base = {
   densidad: Densidad;
-  /** Por defecto `primario`. */
-  variante?: Variante;
   /** `lleno` es `w-full`. Por defecto `auto`. */
   ancho?: "auto" | "lleno";
   /**
@@ -169,12 +253,14 @@ type Contenido =
   | { children?: undefined; icono: ReactNode; "aria-label": string };
 
 type PropsComoBoton = Base &
+  ConVariante &
   Contenido & { href?: undefined } & Omit<
     ComponentProps<"button">,
     "className" | "children"
   >;
 
 type PropsComoLink = Base &
+  ConVariante &
   Contenido & { href: ComponentProps<typeof Link>["href"] } & Omit<
     ComponentProps<typeof Link>,
     "className" | "children" | "href"
@@ -186,6 +272,7 @@ type Props = PropsComoBoton | PropsComoLink;
 const CLAVES_PROPIAS = [
   "densidad",
   "variante",
+  "tono",
   "ancho",
   "cargando",
   "className",
@@ -205,15 +292,13 @@ function soloNativas<T extends object>(props: T): Omit<T, ClavePropia> {
 }
 
 export function Boton(props: Props) {
-  const {
-    densidad,
-    variante = "primario",
-    ancho = "auto",
-    cargando = false,
-    className,
-    icono,
-    children,
-  } = props;
+  const { densidad, ancho = "auto", cargando = false, className, icono, children } =
+    props;
+  // Aparte de la desestructuración de arriba: `variante` y `tono` viven en
+  // la unión `ConVariante`, y desestructurar de una unión con un default
+  // ensancha el tipo de `variante` a todas las ramas.
+  const variante: Variante = props.variante ?? "primario";
+  const tono = props.tono;
 
   const d = DENSIDAD[densidad];
   const conSombra = llevaSombra(densidad, variante);
@@ -239,8 +324,12 @@ export function Boton(props: Props) {
     d.texto,
     variante === "texto" ? "" : densidad === "interna" ? d.borde : `${d.borde} border-tinta`,
     VARIANTE[variante],
+    // El color de la palabra de la variante `texto`, que es la única cuya
+    // cadena no lo trae (ver `VARIANTE` arriba). Una sola clase de `color`
+    // sale de acá, nunca dos.
+    variante === "texto" ? (tono ? TONO_TEXTO[tono].color : "text-tinta") : "",
     conSombra ? "shadow-chapa" : "",
-    interaccion(densidad, variante, conSombra),
+    interaccion(densidad, variante, conSombra, tono),
     ancho === "lleno" ? "w-full" : "",
     "disabled:cursor-not-allowed disabled:shadow-none",
     // Un `<Link>` no tiene `disabled`, así que cuando está cargando se le

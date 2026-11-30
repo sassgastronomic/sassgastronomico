@@ -125,9 +125,30 @@ src/
 │           │                    # vivo (escucha ítems del sector y pedidos del comercio).
 │           └── disponibilidad/  # 3.ª solapa: sin stock / disponible, productos del sector.
 │
-├── components/disponibilidad/  # Lo único compartido entre rutas: la lista de interruptores
-│                                # de "sin stock" y su tiempo real, que usan la solapa de
-│                                # cada sector y la del mostrador.
+├── components/                 # El sistema de diseño (docs/DISENO.md, sección 4). Cada
+│   │                            # uno toma una prop `densidad` que resuelve tamaño, borde,
+│   │                            # radio, sombra e interacción: ninguna pantalla vuelve a
+│   │                            # escribir esas clases. Nueve, todos nacidos migrando.
+│   ├── campo.tsx                # Etiqueta + input/select/textarea + ayuda + error.
+│   ├── opcion.tsx               # Radios y checkboxes (el label envuelve al control), más
+│   │                            # GrupoOpciones (fieldset + legend).
+│   ├── boton.tsx                # <button> o <Link> según tenga href. Cuatro variantes.
+│   ├── caja-de-estado.tsx       # Error, aviso, éxito, atención y vacío.
+│   ├── pastilla.tsx             # El estado dentro de una celda o una fila.
+│   ├── tarjeta.tsx              # La superficie que envuelve un bloque.
+│   ├── hoja.tsx                 # La capa modal. El único con "use client": necesita el
+│   │                            # DOM para el Escape, el foco atrapado y devolverlo.
+│   ├── interruptor.tsx          # <button role="switch">, y Palanca para montarlo adentro
+│   │                            # de otra fila clickeable.
+│   ├── solapa.tsx               # La pestaña de la operativa: pestaña real, link con el
+│   │                            # mismo aspecto, o la página actual. Con el contador.
+│   ├── iconos/                  # El juego compartido (sección 5): trece, trazo por
+│   │                            # densidad, currentColor. El del cliente sigue aparte en
+│   │                            # app/[slug]/iconos.tsx hasta el paso 11.
+│   └── disponibilidad/          # Lo único compartido entre rutas que no es del sistema de
+│                                # diseño: la lista de interruptores de "sin stock" y su
+│                                # tiempo real, que usan la solapa de cada sector y la del
+│                                # mostrador.
 │
 ├── lib/
 │   ├── caja/caja.ts             # obtenerCajaAbierta() y formatearJornada().
@@ -392,7 +413,7 @@ Para que eso funcione, **la Server Action tiene que devolver en su estado los va
 
 ### Dónde está aplicado
 
-**En todo el producto.** El patrón arrancó en `/app/usuarios/nuevo` y la normalización del sistema de diseño lo terminó de repartir: hoy los 19 `<select>` del proyecto van por `Campo as="select"`, los 19 con su `key` de intento, y no queda ni uno controlado con `value=`. Los radios y checkboxes que todavía usan `checked=` son 9 y **ninguno vive adentro de un `<form action={...}>`** — son interruptores de pantalla (el filtro de la vista previa, el "una mesa / varias" del alta, el wake lock de cocina, los adicionales de la carta del cliente), así que no hay reset que los toque.
+**En todo el producto.** El patrón arrancó en `/app/usuarios/nuevo` y la normalización del sistema de diseño lo terminó de repartir: hoy los 19 `<select>` del proyecto van por `Campo as="select"`, los 19 con su `key` de intento, y no queda ni uno controlado con `value=`. Los radios y checkboxes que todavía usan `checked=` siguen sin vivir **ninguno adentro de un `<form action={...}>`** — son interruptores de pantalla (el filtro de la vista previa, el "una mesa / varias" del alta, el wake lock de cocina, los adicionales de la carta del cliente, y desde el paso 10 los del salón: los adicionales de un ítem, el "entiendo que no se deshace" de cerrar la cuenta y los radios de mesa del QR del mozo), así que no hay reset que los toque. Esa es la excepción escrita en `docs/DISENO.md`, sección 4.6: ahí `checked` es lo correcto, y lo que manda es el estado de React porque quien guarda es un botón que lo lee, no un envío de formulario.
 
 Que esto quede cerrado no significa que no pueda volver: **cualquier campo nuevo adentro de un `<form action={...}>` tiene que nacer con este patrón**, y es lo que `Campo` y `Opcion` imponen por API (ver `docs/DISENO.md`, secciones 4.1 y 4.6). La prop se llama `defaultChecked` y no `marcada` justamente para que la decisión se vea en el lugar de uso.
 

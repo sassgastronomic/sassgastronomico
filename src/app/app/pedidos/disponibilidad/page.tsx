@@ -1,21 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Solapa } from "@/components/solapa";
 import { DisponibilidadEnVivo } from "@/components/disponibilidad/disponibilidad-en-vivo";
 import { ListaDisponibilidad } from "@/components/disponibilidad/lista-disponibilidad";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteTakeAway } from "@/lib/comercios/validacion";
 import { obtenerDisponibilidad } from "@/lib/disponibilidad/disponibilidad";
-
-// La solapa de la operativa: la misma cadena que /app/pedidos y que la
-// pantalla de sector. No es un `Boton` porque en operativa la sombra dura es
-// exclusiva del botón primario, y `Boton` la ata al color: una solapa
-// elegida usa el color del primario para decir "estás acá", no para decir
-// "esta es la acción". Está anotado en la sección 10 del doc.
-const SOLAPA =
-  "flex flex-1 items-center justify-center whitespace-nowrap rounded-chapa borde-operativa border-tinta px-6 py-3 min-h-[var(--alto-operativa)] font-bold uppercase";
-const SOLAPA_ELEGIDA = "bg-esmalte text-esmalte-texto";
-const SOLAPA_SUELTA = "bg-papel text-tinta active:bg-crema";
 
 // Las solapas de pedidos, como links de vuelta a /app/pedidos.
 const SOLAPAS_PEDIDOS = [
@@ -73,17 +63,18 @@ export default async function PaginaDisponibilidadMostrador() {
         className="flex gap-2 overflow-x-auto"
       >
         {SOLAPAS_PEDIDOS.map((solapa) => (
-          <Link
+          <Solapa
             key={solapa.pestana}
+            densidad="operativa"
+            ancho="reparte"
             href={`/app/pedidos?pestana=${solapa.pestana}`}
-            className={`${SOLAPA} ${SOLAPA_SUELTA}`}
           >
             {solapa.etiqueta}
-          </Link>
+          </Solapa>
         ))}
-        <span aria-current="page" className={`${SOLAPA} ${SOLAPA_ELEGIDA}`}>
+        <Solapa densidad="operativa" ancho="reparte" elegida>
           Disponibilidad
-        </span>
+        </Solapa>
       </nav>
 
       <DisponibilidadEnVivo

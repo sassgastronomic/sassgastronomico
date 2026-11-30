@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -12,6 +11,7 @@ import {
   type IntensidadPastilla,
   type TonoPastilla,
 } from "@/components/pastilla";
+import { Solapa } from "@/components/solapa";
 import { Tarjeta } from "@/components/tarjeta";
 import { formatearPrecio } from "@/lib/landing/precios";
 import { suscribirseConSesion } from "@/lib/supabase/realtime";
@@ -106,18 +106,6 @@ const ESTADO_ITEM: Record<
   listo: { texto: "Listo", tono: "atencion", intensidad: "solido" },
   entregado: { texto: "Entregado", tono: "exito", intensidad: "suave" },
 };
-
-/**
- * La solapa de la operativa: una chapa, la elegida en esmalte sólido y las
- * otras en papel. **Sin sombra dura**, que en operativa es exclusiva del
- * botón primario — por eso no es un `Boton`, que ataría el relieve al color.
- * Es la misma cadena que la pantalla de sector, y está anotada en la
- * sección 10 del doc como el caso que todavía no tiene componente.
- */
-const SOLAPA =
-  "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-chapa borde-operativa border-tinta px-6 py-3 min-h-[var(--alto-operativa)] font-bold uppercase";
-const SOLAPA_ELEGIDA = "bg-esmalte text-esmalte-texto";
-const SOLAPA_SUELTA = "bg-papel text-tinta active:bg-crema";
 
 /**
  * Mostrador: los pedidos de la landing, en tres pestañas.
@@ -305,40 +293,40 @@ export function PantallaMostrador({
             const activa = p.etapa === pestana;
             const urgente = p.etapa === "nuevo" && cantidad > 0;
             return (
-              <button
+              // El contador va **adentro** de `Solapa` y con su unidad: lo
+              // que antes era una `Pastilla` suelta dentro del `<button>`
+              // se leía "Listos para entregar 4", sin decir qué era ese 4.
+              // Ahora se anuncia "Listos para entregar, 4 pedidos".
+              //
+              // El ámbar cuando hay nuevos sin atender es el único lugar de
+              // la pantalla que avisa de algo que todavía no se miró.
+              <Solapa
                 key={p.etapa}
-                type="button"
-                role="tab"
+                densidad="operativa"
+                ancho="reparte"
                 id={`pestana-${p.etapa}`}
-                aria-selected={activa}
-                aria-controls="panel-pedidos"
-                onClick={() => setPestana(p.etapa)}
-                className={`${SOLAPA} ${activa ? SOLAPA_ELEGIDA : SOLAPA_SUELTA}`}
+                panelId="panel-pedidos"
+                elegida={activa}
+                onElegir={() => setPestana(p.etapa)}
+                cantidad={cantidad}
+                unidad={{ uno: "pedido", varios: "pedidos" }}
+                tonoCantidad={urgente ? "aviso" : "neutro"}
+                intensidadCantidad={urgente ? "solido" : "suave"}
               >
                 {p.etiqueta}
-                {/* El contador en ámbar cuando hay pedidos nuevos sin
-                    atender: es el único lugar de la pantalla que avisa de
-                    algo que todavía no se miró. */}
-                <Pastilla
-                  tono={urgente ? "aviso" : "neutro"}
-                  densidad="operativa"
-                  intensidad={urgente ? "solido" : "suave"}
-                  className="tabular-nums"
-                >
-                  {cantidad}
-                </Pastilla>
-              </button>
+              </Solapa>
             );
           })}
         </div>
         {/* Otra página (carga la carta solo cuando se la mira), con el
             mismo aspecto de solapa. */}
-        <Link
+        <Solapa
+          densidad="operativa"
+          ancho="reparte"
           href="/app/pedidos/disponibilidad"
-          className={`${SOLAPA} ${SOLAPA_SUELTA}`}
         >
           Disponibilidad
-        </Link>
+        </Solapa>
       </div>
 
       <div

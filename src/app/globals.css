@@ -172,6 +172,20 @@
      pelado. */
   --z-hoja: 50;
 
+  /* La capa que tapa **incluso a una hoja abierta**, y tiene un solo
+     consumidor: el aviso de "esta mesa se cerró" de /app/salon (ver
+     actualizar-en-vivo.tsx). Es el caso que justifica que haya dos capas y
+     no una: el mozo puede tener la hoja del carrito abierta cuando otro
+     mozo cierra la cuenta, y si el aviso quedara debajo seguiría tocando
+     "Confirmar" sobre una cuenta que ya no existe. Con el mismo z que la
+     hoja gana la que va después en el DOM, y la hoja va después.
+
+     No es "el siguiente número libre": es el único lugar del sistema donde
+     algo tiene que estar arriba de un diálogo modal, y por eso está acá
+     escrito en vez de ser un `z-60` suelto en una pantalla — que es lo que
+     era hasta el paso 10. */
+  --z-tapa: 60;
+
   /* --- Monoespaciada -------------------------------------------------
      La del sistema, sin cargar una tercera familia de Google por cuatro
      lugares: la contraseña generada de /app/usuarios y el código de
@@ -257,6 +271,10 @@
 
 @utility z-hoja {
   z-index: var(--z-hoja);
+}
+
+@utility z-tapa {
+  z-index: var(--z-tapa);
 }
 
 /* ---------------------------------------------------------------------

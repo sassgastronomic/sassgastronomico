@@ -1,6 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { Campo } from "@/components/campo";
+import { IconoVolver } from "@/components/iconos";
+import { Tarjeta } from "@/components/tarjeta";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { planPermiteSalon } from "@/lib/mesas/validacion";
 import { LARGO_CODIGO_BORRADOR } from "@/lib/qr-mesa/codigo";
@@ -42,73 +45,73 @@ export default async function PaginaQr({
 
   return (
     <div className="max-w-md space-y-6 pb-8">
-      <Link
+      <Boton
         href={mesaId ? `/app/salon/${mesaId}` : "/app/salon"}
-        className="inline-block text-base font-medium text-neutral-600"
+        densidad="operativa"
+        variante="texto"
+        icono={<IconoVolver densidad="operativa" />}
       >
-        ← {mesaId ? "Volver a la mesa" : "Mesas"}
-      </Link>
+        {mesaId ? "Volver a la mesa" : "Mesas"}
+      </Boton>
 
       <div>
-        <h1 className="text-2xl leading-tight font-bold text-neutral-900">
+        <h1 className="font-display text-display-sm uppercase">
           Escribir el código del cliente
         </h1>
-        <p className="mt-2 text-base text-neutral-600">
+        <p className="mt-2 text-base text-tinta-suave">
           Lo tiene en su pantalla, abajo del QR. Son{" "}
           {LARGO_CODIGO_BORRADOR} letras y números. Si la cámara lo lee, no
           hace falta escribir nada: el QR te trae directo.
         </p>
       </div>
 
-      <form
+      <Tarjeta
+        densidad="operativa"
+        as="form"
         action={buscarBorrador.bind(null, mesaId)}
-        className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5"
+        className="space-y-4"
       >
-        <div>
-          <label
-            htmlFor="codigo"
-            className="block text-sm font-semibold text-neutral-700"
-          >
-            Código
-          </label>
-          <input
-            id="codigo"
-            name="codigo"
-            type="text"
-            required
-            autoFocus
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={LARGO_CODIGO_BORRADOR}
-            placeholder="A1BCD2EF"
-            aria-describedby={errorFormato ? "error-codigo" : undefined}
-            // `uppercase` y `tracking`: se lee de un tirón para
-            // compararlo con la pantalla del cliente. El campo acepta
-            // minúsculas igual — el servidor las pasa a mayúscula.
-            className="mt-2 w-full rounded-xl border-2 border-neutral-300 px-4 py-4 text-center text-3xl font-black tracking-[0.2em] uppercase tabular-nums focus:border-neutral-900 focus:outline-none"
-          />
-        </div>
+        {/* El error del formato va en el `error` de `Campo` y no en una
+            caja aparte: así pinta el borde del campo, se anuncia con
+            `role="alert"` y queda colgado del `aria-describedby` del
+            control, que es lo que hace que un lector de pantalla lo lea al
+            llegar al campo y no cinco elementos antes. */}
+        <Campo
+          as="input"
+          id="codigo"
+          etiqueta="Código"
+          densidad="operativa"
+          type="text"
+          name="codigo"
+          required
+          autoFocus
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={LARGO_CODIGO_BORRADOR}
+          placeholder="A1BCD2EF"
+          error={
+            errorFormato
+              ? `Ese código no tiene el formato correcto. Son ${LARGO_CODIGO_BORRADOR} letras y números, sin las letras I, L, O ni U.`
+              : undefined
+          }
+          // La monoespaciada del sistema y mayúsculas: el código tiene ocho
+          // caracteres que se leen uno por uno contra la pantalla del
+          // cliente, en un alfabeto que excluye I, L, O y U justamente para
+          // que no se confundan con 1 y 0 — y eso solo se ve si los
+          // caracteres tienen todos el mismo ancho. El campo acepta
+          // minúsculas igual: el servidor las pasa a mayúscula.
+          //
+          // El tamaño no se toca: antes era un `text-3xl` de 30px, fuera de
+          // la escala, y ahora es el `text-campo` de la densidad como
+          // cualquier otro campo del producto (regla 4 de la sección 8).
+          claseControl="text-center font-codigo tracking-widest uppercase tabular-nums"
+        />
 
-        {errorFormato && (
-          <p
-            id="error-codigo"
-            role="alert"
-            className="rounded-xl bg-amber-50 px-4 py-3 text-base font-semibold text-amber-900"
-          >
-            Ese código no tiene el formato correcto. Son{" "}
-            {LARGO_CODIGO_BORRADOR} letras y números, sin las letras I, L, O
-            ni U.
-          </p>
-        )}
-
-        <button
-          type="submit"
-          className="min-h-16 w-full rounded-2xl bg-neutral-900 px-5 text-xl font-bold text-white active:bg-neutral-700"
-        >
+        <Boton densidad="operativa" ancho="lleno" type="submit">
           Ver el pedido
-        </button>
-      </form>
+        </Boton>
+      </Tarjeta>
     </div>
   );
 }

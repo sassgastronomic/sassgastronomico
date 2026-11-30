@@ -165,7 +165,12 @@ export function FormularioNuevoUsuario({
     return (
       <Tarjeta densidad="interna" className="max-w-xl space-y-4">
         <p className="text-lg font-extrabold">Usuario creado</p>
-        <div className="rounded-interna border-aviso-texto borde-interna bg-aviso-suave px-4 py-3 text-sm text-aviso-texto">
+        {/* Era esta misma caja escrita a mano. El barrido no la
+            encontraba porque ya usaba los tokens correctos: lo que
+            duplicaba era la **forma** —radio, borde, par suave del
+            semantico y relleno—, o sea exactamente lo que `CajaDeEstado`
+            decide una sola vez. */}
+        <CajaDeEstado tono="aviso" densidad="interna">
           <p className="mb-1">
             Usuario:{" "}
             <span className="font-codigo font-medium">
@@ -181,7 +186,7 @@ export function FormularioNuevoUsuario({
           <p className="mt-2 text-xs">
             Copiala ahora y pasásela al empleado: no se vuelve a mostrar.
           </p>
-        </div>
+        </CajaDeEstado>
         <Boton href="/app/usuarios" densidad="interna">
           Volver al listado
         </Boton>

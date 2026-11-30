@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { Solapa } from "@/components/solapa";
 import { DisponibilidadEnVivo } from "@/components/disponibilidad/disponibilidad-en-vivo";
 import { ListaDisponibilidad } from "@/components/disponibilidad/lista-disponibilidad";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
@@ -17,6 +17,12 @@ import { crearClienteServidor } from "@/lib/supabase/server";
  * Acceso: el mismo que la pantalla del sector (dueño, o rol `sector` con
  * este sector asignado). La Server Action y la función de la base lo
  * vuelven a validar por su cuenta.
+ *
+ * **Es la única pantalla del paso 10 que no recibió iconos**, y no es un
+ * olvido: la tabla de la sección 2 dice "sí en mozo y mostrador, no en
+ * cocina y barra". Esta se lee de pie, de reojo, a un metro, muchas veces
+ * con las manos ocupadas, y ahí la palabra grande gana a cualquier icono
+ * porque no hay que interpretarla.
  */
 export default async function PaginaDisponibilidadSector({
   params,
@@ -53,29 +59,25 @@ export default async function PaginaDisponibilidadSector({
 
   return (
     <div className="space-y-4 pb-8">
-      <h1 className="text-3xl font-black text-neutral-900">{sector.nombre}</h1>
+      <h1 className="font-display text-display-sm uppercase">
+        {sector.nombre}
+      </h1>
 
       {/* Mismas solapas que la pantalla del sector: las dos primeras
-          vuelven a ella. */}
+          vuelven a ella, y la tercera es ésta — un `<span>` con
+          `aria-current="page"`, no un link a donde ya estás. Las tres
+          salen de `Solapa`, que es lo que antes eran tres cadenas
+          repetidas acá a mano. */}
       <nav aria-label="Secciones del sector" className="flex flex-wrap gap-2">
-        <Link
-          href={base}
-          className="rounded-full border-2 border-neutral-300 bg-white px-6 py-3 text-lg font-bold text-neutral-700 active:bg-neutral-100"
-        >
+        <Solapa densidad="operativa" href={base}>
           En cocina
-        </Link>
-        <Link
-          href={`${base}?solapa=listos`}
-          className="rounded-full border-2 border-neutral-300 bg-white px-6 py-3 text-lg font-bold text-neutral-700 active:bg-neutral-100"
-        >
+        </Solapa>
+        <Solapa densidad="operativa" href={`${base}?solapa=listos`}>
           Listos
-        </Link>
-        <span
-          aria-current="page"
-          className="rounded-full bg-neutral-900 px-6 py-3 text-lg font-bold text-white"
-        >
+        </Solapa>
+        <Solapa densidad="operativa" elegida>
           Disponibilidad
-        </span>
+        </Solapa>
       </nav>
 
       <DisponibilidadEnVivo

@@ -1,6 +1,19 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import {
+  IconoAtencion,
+  IconoPersona,
+  IconoReloj,
+  IconoVolver,
+} from "@/components/iconos";
+import {
+  Pastilla,
+  type IntensidadPastilla,
+  type TonoPastilla,
+} from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { obtenerCajaAbierta } from "@/lib/caja/caja";
 import { obtenerContextoComercio } from "@/lib/comercio/contexto";
 import { formatearHora } from "@/lib/fechas";
@@ -22,17 +35,26 @@ import {
   type ProductoPicker,
 } from "./carga-pedido";
 
-// Azul para "listo" (lo que el mozo tiene que llevar), igual que en
-// /app/salon — el verde ahí es "mesa libre". Siempre con texto, no solo
-// color.
-const ESTADO_ITEM: Record<EstadoItem, { texto: string; clase: string }> = {
-  pendiente: { texto: "Pendiente", clase: "bg-neutral-200 text-neutral-700" },
+// El azul de "listo" (lo que el mozo tiene que llevar) es el tono
+// `atencion`, y va sólido: es el único estado de la lista que pide una
+// acción. El verde queda para "entregado" y no para "listo", porque en
+// /app/salon el verde ya significa "mesa libre". Siempre con texto, nunca
+// solo color (regla 2 de la sección 8).
+//
+// Es el mismo record que /app/pedidos, y a propósito: un ítem en cocina se
+// ve igual desde el mostrador y desde la mesa.
+const ESTADO_ITEM: Record<
+  EstadoItem,
+  { texto: string; tono: TonoPastilla; intensidad: IntensidadPastilla }
+> = {
+  pendiente: { texto: "Pendiente", tono: "neutro", intensidad: "suave" },
   en_preparacion: {
     texto: "En preparación",
-    clase: "bg-amber-100 text-amber-900",
+    tono: "aviso",
+    intensidad: "suave",
   },
-  listo: { texto: "Listo", clase: "bg-blue-600 text-white" },
-  entregado: { texto: "Entregado", clase: "bg-green-100 text-green-800" },
+  listo: { texto: "Listo", tono: "atencion", intensidad: "solido" },
+  entregado: { texto: "Entregado", tono: "exito", intensidad: "suave" },
 };
 
 const formateadorPrecio = new Intl.NumberFormat("es-AR", {
@@ -344,91 +366,123 @@ export default async function PaginaSalonMesa({
         escucharCarta
       />
 
-      <Link
+      <Boton
         href="/app/salon"
-        className="inline-block text-base font-medium text-neutral-600"
+        densidad="operativa"
+        variante="texto"
+        icono={<IconoVolver densidad="operativa" />}
       >
-        ← Mesas
-      </Link>
+        Mesas
+      </Boton>
 
       {listos.length > 0 && (
-        <section className="space-y-3 rounded-2xl border-4 border-blue-600 bg-blue-50 p-4">
+        // Era una caja azul con borde de 4px. Ahora es una tarjeta de la
+        // densidad, y lo que lleva el azul es la pastilla del encabezado:
+        // el color va donde el sistema tiene lugar para el color, y el
+        // borde ya no tiene que gritar porque la densidad operativa le da
+        // 2px de tinta a cualquier superficie.
+        <Tarjeta
+          densidad="operativa"
+          as="section"
+          aria-labelledby="titulo-para-llevar"
+          className="space-y-3"
+        >
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-bold text-blue-900">
+            <h2
+              id="titulo-para-llevar"
+              className="font-display text-xl uppercase"
+            >
               Listo para llevar
             </h2>
-            <span className="text-base font-semibold text-blue-800">
+            <Pastilla
+              tono="atencion"
+              densidad="operativa"
+              intensidad="solido"
+              className="tabular-nums"
+            >
               {unidadesListas} {unidadesListas === 1 ? "plato" : "platos"}
-            </span>
+            </Pastilla>
           </div>
 
           {listos.map((item) => (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-3 rounded-xl bg-white p-3"
+              className="flex items-center justify-between gap-3 borde-t-operativa border-tinta pt-3"
             >
               <div className="min-w-0">
-                <p className="text-lg font-bold text-neutral-900">
+                <p className="text-lg font-bold text-tinta">
                   {item.cantidad}× {item.nombre}
                 </p>
                 {item.categoriaNombre && (
-                  <p className="text-sm text-neutral-500">
+                  <p className="text-sm text-tinta-suave">
                     {item.categoriaNombre}
                   </p>
                 )}
                 {item.adicionales.length > 0 && (
-                  <p className="text-sm text-neutral-600">
+                  <p className="text-sm text-tinta-suave">
                     {item.adicionales.map((a) => a.nombre).join(", ")}
                   </p>
                 )}
+                {/* La nota del cliente en ámbar: es lo único de la línea
+                    que cocina puede haber interpretado mal, así que el
+                    mozo tiene que leerla antes de llevar el plato. */}
                 {item.nota && (
-                  <p className="text-sm font-semibold text-amber-800">
+                  <p className="text-sm font-bold text-aviso-texto">
                     &quot;{item.nota}&quot;
                   </p>
                 )}
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-tinta-suave">
                   Ronda #{item.rondaNumero ?? "—"}
                 </p>
               </div>
               <form action={marcarEntregado.bind(null, mesa.id, item.id)}>
-                <BotonEnvio
-                  textoPendiente="…"
-                  className="min-h-14 min-w-28 rounded-xl bg-blue-600 px-4 text-base font-bold text-white active:bg-blue-700"
-                >
+                <BotonEnvio textoPendiente="…" variante="secundario">
                   Entregar
                 </BotonEnvio>
               </form>
             </div>
           ))}
 
+          {/* El primario de la sección, y el único: entregar todo junto es
+              lo que el mozo hace cuando cocina terminó la mesa entera. Los
+              de cada línea quedan secundarios para que se note cuál es el
+              camino rápido. */}
           {listos.length > 1 && (
             <form action={marcarTodoEntregado.bind(null, mesa.id)}>
-              <BotonEnvio
-                textoPendiente="Entregando…"
-                className="min-h-16 w-full rounded-2xl bg-blue-700 px-5 text-xl font-bold text-white active:bg-blue-800"
-              >
+              <BotonEnvio textoPendiente="Entregando…" ancho="lleno">
                 Entregar todo ({unidadesListas})
               </BotonEnvio>
             </form>
           )}
-        </section>
+        </Tarjeta>
       )}
 
-      <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-6">
-        <p className="text-sm font-semibold tracking-wide text-amber-700 uppercase">
+      {/* El encabezado de la mesa. El `● Ocupada` escrito con un carácter
+          pasa a pastilla: el bolito no decía nada que la palabra no
+          dijera, y el ámbar ahora vive donde el sistema lo pone. */}
+      <Tarjeta densidad="operativa" as="section">
+        <p className="text-sm font-bold text-tinta-suave uppercase">
           {mesa.zonas?.nombre ?? "—"}
         </p>
-        <p className="mt-1 text-4xl font-bold text-neutral-900">
+        <p className="mt-1 font-display text-display-md uppercase">
           {mesa.nombre}
         </p>
-        <p className="mt-4 text-lg font-semibold text-amber-800">
-          ● Ocupada
-        </p>
-        <p className="mt-1 text-base text-amber-700">
-          Abierta {formatearTiempoAbierta(cuenta.abierta_en)}
-          {cuenta.perfiles?.nombre && ` por ${cuenta.perfiles.nombre}`}
-        </p>
-      </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Pastilla tono="aviso" densidad="operativa">
+            Ocupada
+          </Pastilla>
+          <span className="flex items-center gap-1 text-sm text-tinta-suave">
+            <IconoReloj densidad="operativa" className="h-4 w-4" />
+            {formatearTiempoAbierta(cuenta.abierta_en)}
+          </span>
+          {cuenta.perfiles?.nombre && (
+            <span className="flex items-center gap-1 text-sm text-tinta-suave">
+              <IconoPersona densidad="operativa" className="h-4 w-4" />
+              {cuenta.perfiles.nombre}
+            </span>
+          )}
+        </div>
+      </Tarjeta>
 
       {/* Sin caja abierta no se cargan rondas (la base las rechaza). Con
           la regla de cierre no debería haber una mesa abierta sin caja,
@@ -442,30 +496,33 @@ export default async function PaginaSalonMesa({
           accesosRapidos={accesosRapidos}
         />
       ) : (
-        <p
-          role="alert"
-          className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-4 text-base text-amber-950"
+        <CajaDeEstado
+          tono="aviso"
+          densidad="operativa"
+          titulo="La caja no está abierta"
+          icono={<IconoAtencion densidad="operativa" />}
         >
-          <strong className="font-bold">La caja no está abierta.</strong>{" "}
           Pedile al mostrador que la abra para cargar pedidos.
-        </p>
+        </CajaDeEstado>
       )}
 
       {/* El cliente de esta mesa armó su pedido con el QR y la cámara no
           quiere leerle la pantalla: se escribe el código a mano, con esta
           mesa ya elegida del otro lado. */}
       {cajaAbierta && contexto.comercio.qr_mesa_activo && (
-        <Link
+        <Boton
           href={`/app/qr?mesa=${mesa.id}`}
-          className="block rounded-2xl border border-neutral-200 bg-white px-5 py-4 text-base font-semibold text-neutral-700 active:bg-neutral-100"
+          densidad="operativa"
+          variante="secundario"
+          ancho="lleno"
         >
-          Cargar un código del cliente →
-        </Link>
+          Cargar un código del cliente
+        </Boton>
       )}
 
       {rondas.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-lg font-bold text-neutral-900">
+          <h2 className="font-display text-xl uppercase">
             Rondas de esta mesa
           </h2>
           {rondas.map((ronda) => (
@@ -476,45 +533,50 @@ export default async function PaginaSalonMesa({
               }
             >
               <div className="flex items-center justify-between">
-                <p className="text-base font-bold text-neutral-900">
+                <p className="text-base font-bold text-tinta">
                   Ronda #{ronda.numero ?? "—"}
                 </p>
-                <p className="text-sm text-neutral-500">
+                <p className="text-sm text-tinta-suave">
                   {formatearHora(ronda.creadoEn, contexto.comercio.zona_horaria)}
                 </p>
               </div>
               <div className="mt-2 space-y-1.5">
                 {ronda.items.map((item) => (
-                  <div key={item.id} className="flow-root text-sm text-neutral-700">
-                    <span
-                      className={`float-right ml-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${ESTADO_ITEM[item.estado].clase}`}
+                  <div key={item.id} className="flow-root text-sm text-tinta">
+                    {/* `float-right` sobre `flow-root`: la pastilla se va
+                        al margen derecho y el texto de la línea la
+                        envuelve, en vez de empujarla a un renglón propio
+                        cuando el nombre del producto es largo. */}
+                    <Pastilla
+                      tono={ESTADO_ITEM[item.estado].tono}
+                      densidad="operativa"
+                      intensidad={ESTADO_ITEM[item.estado].intensidad}
+                      className="float-right ml-2"
                     >
                       {ESTADO_ITEM[item.estado].texto}
-                    </span>
+                    </Pastilla>
                     <p>
-                      <span className="font-semibold text-neutral-900">
-                        {item.cantidad}×
-                      </span>{" "}
+                      <span className="font-bold">{item.cantidad}×</span>{" "}
                       {item.nombre}
                       {item.adicionales.length > 0 && (
-                        <span className="text-neutral-500">
+                        <span className="text-tinta-suave">
                           {" "}
                           ({item.adicionales.map((a) => a.nombre).join(", ")})
                         </span>
                       )}
                       {item.nota && (
-                        <span className="text-neutral-500 italic">
+                        <span className="text-tinta-suave italic">
                           {" "}
                           — &quot;{item.nota}&quot;
                         </span>
                       )}
-                      <span className="text-neutral-400">
+                      <span className="text-tinta-suave">
                         {" "}
                         · {formateadorPrecio.format(item.precioUnitario)}
                       </span>
                     </p>
                     {item.categoriaNombre && (
-                      <p className="text-xs text-neutral-400">
+                      <p className="text-xs text-tinta-suave">
                         {item.categoriaNombre}
                       </p>
                     )}
