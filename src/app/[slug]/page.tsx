@@ -1,13 +1,17 @@
 import type { Metadata, Viewport } from "next";
 
+import { Boton } from "@/components/boton";
+import { IconoChat } from "@/components/iconos";
 import { enlaceWhatsApp } from "@/lib/landing/whatsapp";
 
 import { AvisoPublico } from "./aviso-publico";
 import { aCategoriasCarta, obtenerCarta } from "./carta-leida";
-import { IconoChat } from "./iconos";
 import { Landing } from "./landing";
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+// El color de la barra del navegador en el celular: `papel`, el fondo de
+// las superficies del cliente. Antes era blanco puro, que no es un color del
+// sistema.
+export const viewport: Viewport = { themeColor: "#fffcf4" };
 
 export async function generateMetadata({
   params,
@@ -52,15 +56,16 @@ export default async function PaginaLanding({
 
   const { comercio } = carta;
   const contacto = comercio.whatsapp && (
-    <a
+    <Boton
       href={enlaceWhatsApp(comercio.whatsapp, "¡Hola! Tengo una consulta.")}
+      densidad="cliente"
+      variante="secundario"
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-neutral-900 shadow-sm ring-1 ring-neutral-200 active:bg-neutral-100"
+      icono={<IconoChat densidad="cliente" />}
     >
-      <IconoChat className="h-5 w-5" />
       Escribirle por WhatsApp
-    </a>
+    </Boton>
   );
 
   // Dos casos en los que el local no toma pedidos online, con las mismas

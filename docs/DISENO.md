@@ -196,12 +196,17 @@ un campo con letra de menos de 16px y no vuelve solo. Ya nos pasó con 18 campos
 
 El token existe porque las dos reglas no podían convivir: con la escala nueva
 `text-base` quedó en **15px**, y la regla 4 de la sección 8 pide 16 como mínimo.
-Los 43 campos que hay hoy en el proyecto (39 de `ESTILO_INPUT_BASE`, 2 del login
-y 2 de la landing) usaban `text-base` justamente para llegar a ese mínimo, así
-que el paso 1 se lo llevó puesto. Mientras tanto hay un andamio en `globals.css`
-—una regla acotada a los campos que declaran `text-base`, solo por debajo de
-`40rem`— que **se borra en el paso 3**, cuando `Campo` use `text-campo` y los 43
-campos dejen de escribir sus clases a mano.
+Los 43 campos que había (39 de `ESTILO_INPUT_BASE`, 2 del login y 2 de la
+landing) usaban `text-base` justamente para llegar a ese mínimo, así que el paso
+1 se lo llevó puesto.
+
+Durante nueve pasos hubo un andamio en `globals.css` que los sostenía: una regla
+acotada a los campos que declaran `text-base`, solo por debajo de `40rem`. **Se
+borró en el paso 11**, cuando el `<textarea>` de la nota del producto —el último
+campo visible escrito a mano del proyecto— pasó a `Campo`. De los 43 campos
+originales no queda ninguno afuera: los únicos `<input>` que siguen fuera de
+`Campo` son **once `type="hidden"`**, que no tienen letra ni se ven, así que no
+hay nada que proteger.
 
 ### Forma
 
@@ -376,8 +381,10 @@ esas clases a mano.**
 Esta sección empezó con cuatro y hoy son nueve, y ninguna de las cinco que
 se sumaron se diseñó de entrada: todas aparecieron migrando. `Opcion` en el
 paso 4, `Interruptor` en el 5, `Pastilla` en el 7, `Tarjeta` en el 9 al
-ratificarse y `Solapa` en el 10. Con esa última no queda ninguna cadena
-repetida sin dueño.
+ratificarse y `Solapa` en el 10. Con los once pasos terminados **no queda
+ninguna cadena de estilos repetida sin dueño en todo el producto**: la única
+pantalla que todavía escribe las suyas es `app/page.tsx`, que no se normaliza
+porque se rediseña.
 
 Hay además una pieza que **a propósito no es un componente**: el vacío en
 línea de la sección 4.3.
@@ -547,6 +554,22 @@ hereda el alto mínimo de la densidad —el relleno que tenía dejaba 32px de
 alto, por debajo de los 52 que la regla 5 le pide a un blanco de dedo en
 operativa— y el `aria-label` lo garantiza el tipo.
 
+El pie respeta el **área segura** de abajo
+(`pb-[max(0.75rem,env(safe-area-inset-bottom))]`): en un iPhone con barra de
+gestos, la franja de abajo de la pantalla no es tocable y un botón pegado al
+borde queda medio tapado. Pasa en las tres densidades —el mozo y el del
+mostrador también usan celular—, así que va en el componente y no en cada
+pantalla, que es donde estaba escrito en las cuatro hojas a mano del cliente.
+
+**Las hojas se apilan, y solo la de arriba escucha Escape.** El componente
+lleva una pila a nivel de módulo: cada hoja se anota al montarse y se saca al
+desmontarse, y el Escape y el foco atrapado son de la última. Hace falta por
+un caso real: en la landing, la confirmación del pedido se abre encima de la
+hoja del pedido. Sin la pila, las dos escuchan la tecla y una sola pulsación
+cerraría la revisión **y** el pedido armado. El `overflow` del fondo no
+necesita nada especial: la de arriba guarda el valor que había al montarse
+—que ya era `hidden`, puesto por la de abajo— y lo restaura al cerrarse.
+
 ### 4.5 `Pastilla`
 
 Reemplaza la misma cadena copiada en cuatro listados: usuarios, zonas,
@@ -639,6 +662,21 @@ así que el relleno se elige y no se pisa. Por la misma razón no se hizo un
 componente aparte: duplicaría el borde, el radio y el fondo, que es
 exactamente lo que `Tarjeta` ya resuelve.
 
+**Puede ser el elemento clickeable**, con `as="a"` (un `next/link`) o
+`as="button"`. Las dos llevan el `active:` de cliente y operativa o el
+`hover:` de interna, el foco visible como `outline`, y un `block w-full
+text-left` que las deja idénticas a las otras cuatro formas — un `<a>` es
+inline por defecto y un `<button>` centra su texto.
+
+Entró en el paso 11 y cierra lo que el 10 dejó abierto. El motivo: la grilla
+de mesas del salón son tejas tocables, y como `Tarjeta` no podía ser el
+elemento clickeable, la cadena de la superficie terminaba escrita en un
+componente local de esa pantalla, que es justo lo que el sistema vino a sacar.
+Y es lo correcto por el dedo: una teja entera como blanco de toque es lo que
+necesita un mozo con las manos ocupadas, y un cliente con el celular en una
+mano. Hoy lo usan la teja del salón, la tarjeta de producto del cliente, el
+"Tu pedido #N" de la landing y el código guardado de la carta de mesa.
+
 ### 4.8 `Interruptor`
 
 Prendido / apagado. No lo cubre `Campo` (etiqueta arriba, control abajo) ni
@@ -720,6 +758,13 @@ salida era separar la sombra de la variante en `Boton`, y esa regla de
 | Pestaña | Misma página, cambia lo que se muestra abajo | `<button role="tab">`, con `id` propio y `aria-controls` al panel |
 | Link | Otra página con el mismo aspecto | `<Link>`. **Sin** `role="tab"`, aunque se dibuje igual |
 | Actual | La página en la que ya estás, en una tira de links | `<span aria-current="page">` |
+| Lugar | Un lugar de la misma página: la barra de categorías de la carta | `<button aria-current="true">`, **sin** `role` |
+
+La cuarta entró en el paso 11, con la barra de categorías del cliente. Su
+diferencia con la pestaña es toda semántica: ahí no hay panel que cambie —la
+carta entera está a la vista y el botón scrollea hasta una sección—, así que
+un `role="tab"` prometería algo que no pasa. Se distingue por no llevar
+`panelId`, y el compilador lo exige o no según eso.
 
 Un `role="tab"` suelto no significa nada: tiene que vivir dentro de un
 `role="tablist"` y apuntar a un `role="tabpanel"` que lo referencie de vuelta
@@ -794,12 +839,20 @@ apoyaban tanto en el color y en el tamaño de letra para comunicar.
   puede ser largo, y sin eso el icono se achata antes de que el texto se corte.
 - Nunca emoji.
 
-Son **trece**: los doce que estaban nombrados —volver, más, menos, tilde,
-cruz, reloj, persona, mesa, olla, vaso, moto, bolsa— más `atencion`, el
+Son **diecinueve**: los doce que estaban nombrados —volver, más, menos, tilde,
+cruz, reloj, persona, mesa, olla, vaso, moto, bolsa—, más `atencion` (el
 triángulo que llena la ranura `icono` de `CajaDeEstado`, que existía desde el
-paso 7 y no tenía con qué llenarse. De los doce, cuatro todavía no tienen
-consumidor (olla, vaso, moto, bolsa): son del mostrador y del cliente, y los
-usa el paso 11.
+paso 7 y no tenía con qué llenarse) y los seis que trajo el cliente en el paso
+11: `listo`, `cancelado`, `local`, `chat`, `copiar` y `compartir`.
+
+`listo` y `cancelado` son el tilde y la cruz **dentro de un círculo**, y son
+glifos aparte por lo que significan y no por cómo se ven: `tilde` es "marcá
+esto" y `cruz` es "cerrá esto" —los dos son acciones—, mientras que éstos son
+estados terminados. Se usan a 40px en el seguimiento del pedido, donde son lo
+primero que el cliente mira, y ahí un trazo suelto se lee como un adorno.
+
+De los diecinueve quedan dos sin consumidor, `vaso` y `moto`: son los de las
+modalidades de entrega, y esperan a que el mostrador las muestre con icono.
 
 **Se adelantaron del final del plan al paso 10.** El motivo por el que iban
 últimos era que la operativa comunica casi todo con color y que el color se
@@ -819,10 +872,12 @@ que empezaban con `→` pasaron a ser `Boton`, que ya se ve tocable sin una
 flecha que lo explique, y el buscador del salón quedó con su texto de ayuda y
 la ✕ al lado. El set se mide por lo que resuelve, no por lo que cubre.
 
-**`src/app/[slug]/iconos.tsx` sigue existiendo** y es el del cliente, con sus
-doce. Se unifica en el paso 11, cuando esa zona se migre: tiene el trazo fijo
-en `2` y un `rx="2"` dibujado a mano en el icono de copiar, que es un radio
-que el sistema no tiene.
+**`src/app/[slug]/iconos.tsx` se borró en el paso 11.** Era el juego del
+cliente, hecho antes del sistema, y no pueden convivir dos: tenía el trazo
+fijo en `2` —sin densidad— y un `rx="2"` dibujado a mano en el icono de
+copiar, que es un radio que el sistema no tiene. Los seis que no tenían
+equivalente se mudaron acá; los otros seis ya estaban (reloj, olla, bolsa,
+más, menos, y su "cerrar", que es `cruz`).
 
 ---
 
@@ -938,21 +993,26 @@ componentes en la mano.
 | **8** | El resto de la interna: los 5 listados de la carta, la vista previa, los 6 wrappers de nuevo/\[id\], `app/layout.tsx`, `app/menu.tsx` y el login | Es la zona que los pasos 4 a 6 dejaron a medias: migraron los `formulario.tsx` y ningún listado. El login entra acá porque quedó afuera de todas las zonas |
 | **9** | Mostrador y caja, más `components/disponibilidad/*` y `app/error.tsx` | 250 ocurrencias entre `pedidos/pantalla-mostrador.tsx` y `caja/pantalla-caja.tsx`, que no entraban en ninguna zona de los pasos anteriores. Es la **primera zona operativa**, así que es donde la densidad se usa en serio por primera vez: acá se ratificó `Tarjeta`, creció `Interruptor` y `Hoja` reemplazó sus dos primeras capas a mano |
 | **10** | La operativa: salón, sector y el QR del mozo | 413 ocurrencias en 11 archivos, con `carga-pedido.tsx` a la cabeza. Acá nació `Solapa` —la novena, y la última que faltaba— , `texto` ganó su tono, `Hoja` ganó el pie y se adelantó el juego de iconos de la sección 5, que estaba agendado para el final |
-| **11** | El cliente: la landing, la carta, la mesa y el seguimiento | Último porque es el que más superficie tiene y el único que ya está frente a gente de afuera |
+| **11** | El cliente: la landing, la carta, la mesa y el seguimiento | Último porque es el que más superficie tiene y el único que ya está frente a gente de afuera. 423 ocurrencias en 10 archivos. Acá `Tarjeta` aprendió a ser clickeable, `Solapa` ganó su cuarta forma, `Hoja` la pila y el área segura, se unificó el juego de iconos —se borró el del cliente— y cayeron las últimas cuatro capas a mano y el andamio de iOS |
 
 **`app/page.tsx`, el inicio del dueño, no está en la lista a propósito.** Hoy
 solo saluda, así que no se normaliza: se rediseña cuando se decida qué
 muestra.
 
-Lo que queda afuera de los 11 pasos y hay que agendar: **el `loading.tsx` de
-la interna** con la franja en el encabezado (sección 6). Se suma, no reemplaza
-nada, así que puede ir en cualquier momento.
+**Los once pasos están hechos.** Lo que queda del plan original es una sola
+cosa: **el `loading.tsx` de la interna** con la franja en el encabezado
+(sección 6). Se suma, no reemplaza nada, así que puede ir en cualquier
+momento.
 
-El **set de iconos compartido** de la sección 5 también estaba acá y se hizo
-en el paso 10: las pantallas que lo pedían eran justo las de ese paso, y
-dejarlo para el final significaba volver a abrir once archivos. Lo que queda
-de él es unificar los doce del cliente (`src/app/[slug]/iconos.tsx`) cuando
-se migre esa zona, en el paso 11.
+El **set de iconos compartido** de la sección 5 también estaba en esa lista y
+se hizo en el paso 10, adelantado: las pantallas que lo pedían eran las de ese
+paso, y dejarlo para el final significaba volver a abrir once archivos. El
+paso 11 lo cerró unificando los doce del cliente y borrando su archivo.
+
+Al cierre, el barrido del diseño viejo da **15 ocurrencias en 2 archivos**: 13
+en `app/page.tsx`, que se rediseña y por eso nunca entró al plan, y 2 en
+`interruptor.tsx`, que son el `rounded-full` del riel y de la perilla —
+deliberados y explicados en la sección 3.
 
 ---
 
@@ -966,28 +1026,22 @@ se migre esa zona, en el paso 11.
 - **La hoja imprimible del QR**, que tiene su propio problema: es vectorial y va
   a terminar grabada en madera o acrílico, así que no comparte casi nada con
   este sistema. Se diseña cuando se construya.
-- **La superficie clickeable, y la superficie con tono.** `Tarjeta` es un
-  `div`, un `form`, una `section` o un `article`: nunca un link ni un botón. Y
-  su fondo es `papel` en las tres densidades, así que un `bg-*-suave` por
-  `className` deja dos clases de fondo sobre el mismo elemento, donde gana la
-  que Tailwind genere última.
+- **La superficie con tono.** `Tarjeta` ya puede ser el elemento clickeable
+  (sección 4.7, resuelto en el paso 11), pero su fondo sigue siendo `papel` en
+  las tres densidades: un `bg-*-suave` por `className` deja dos clases de
+  fondo sobre el mismo elemento, donde gana la que Tailwind genere última.
 
-  El paso 10 se topó con las dos cosas juntas en la grilla de mesas del
-  salón, que son tejas tocables y de colores: verde para libre, ámbar para
-  ocupada, azul con borde de 4px para la que tiene platos listos. Se
-  resolvieron **con la respuesta que el sistema ya tenía** —superficie neutra
-  y el estado en una `Pastilla`, igual que /app/mesas y las tarjetas del
-  mostrador—, y el borde con el layout escrito una sola vez en un componente
-  local de esa pantalla. El azul sólido sigue saltando igual, porque sigue
-  siendo el único sólido de la pantalla.
+  Los seis lugares donde apareció quedaron bien **con la respuesta que el
+  sistema ya tenía** —superficie neutra y el estado en una `Pastilla`, o una
+  `CajaDeEstado` adentro de la tarjeta—: la grilla de mesas del salón, la
+  ronda recién cargada, la línea no disponible del carrito del mozo y la del
+  cliente, el borrador del QR y el producto sin stock de la carta. En todos,
+  el color terminó donde el sistema tiene lugar para el color y el sólido
+  siguió saltando igual porque sigue siendo el único de su pantalla.
 
-  Lo mismo pasó tres veces más: la ronda recién cargada (que era la tarjeta
-  pintada de verde y ahora es una `CajaDeEstado tono="exito"` adentro), la
-  línea no disponible del carrito y la del borrador del QR. Las cuatro
-  quedaron bien. Lo que queda por decidir es si `Tarjeta` debería poder ser
-  el elemento clickeable —hoy la teja del salón es el único lugar donde la
-  cadena de la superficie se escribe fuera del componente— o si la regla es
-  justamente que una superficie no se toca y lo tocable va adentro.
+  Lo que queda por decidir es si eso **es** la regla —una superficie no tiene
+  tono, lo tiene lo que va adentro— o si falta una prop. Seis casos resueltos
+  sin ella inclinan la balanza a lo primero.
 - **El color de una categoría**, que no es lo mismo que el color de un estado.
   Los cuatro semánticos responden "¿salió bien o mal?", y hay datos que solo
   responden "¿de qué tipo es?": el plan de un comercio, el rol de un usuario.

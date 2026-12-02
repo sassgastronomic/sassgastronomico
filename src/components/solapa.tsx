@@ -137,6 +137,12 @@ type Comun = {
  *    Va fuera del `tablist`, que es donde ya estaba.
  * 3. **La página en la que ya estás**, dentro de una tira de links: es un
  *    `<span aria-current="page">` y no un link a donde ya estás.
+ * 4. **Un lugar de la misma página**: la barra de categorías de la carta del
+ *    cliente. Es un `<button aria-current="true">`, y la diferencia con la
+ *    pestaña es toda semántica: acá no hay panel que cambie —la carta entera
+ *    está a la vista y el botón scrollea hasta una sección—, así que un
+ *    `role="tab"` prometería algo que no pasa. Se distingue de la pestaña
+ *    por no llevar `panelId`, y el compilador lo pide o no lo pide según eso.
  */
 type Props = Comun &
   (
@@ -160,6 +166,13 @@ type Props = Comun &
         id?: undefined;
         panelId?: undefined;
         onElegir?: undefined;
+      }
+    | {
+        elegida: boolean;
+        onElegir: () => void;
+        href?: undefined;
+        id?: undefined;
+        panelId?: undefined;
       }
   );
 
@@ -211,6 +224,21 @@ export function Solapa(props: Props) {
   );
 
   if (props.onElegir !== undefined) {
+    // Sin `panelId` es la cuarta forma: un lugar de la misma página, no una
+    // pestaña. `aria-current` y nada de `role`.
+    if (props.panelId === undefined) {
+      return (
+        <button
+          type="button"
+          aria-current={elegida || undefined}
+          onClick={props.onElegir}
+          className={clases}
+        >
+          {contenido}
+        </button>
+      );
+    }
+
     return (
       <button
         type="button"

@@ -45,7 +45,9 @@ src/
 │   │   │   │                   # acá; si es de una sola, va en su carpeta.
 │   │   │   ├── tipos.ts        # La carta y las líneas del pedido, ya traducidas.
 │   │   │   ├── armazon.tsx     # El cuerpo: título, barra de categorías, secciones, pie.
-│   │   │   ├── piezas.tsx      # Tarjeta de producto, hoja, contador, barra del pedido.
+│   │   │   ├── piezas.tsx      # Tarjeta de producto, contador, barra del pedido, linea
+│   │   │   │                   # del pedido. La hoja la pone components/hoja.tsx: acá vivía
+│   │   │   │                   # una propia, que el paso 11 borró.
 │   │   │   ├── usar-carrito.ts # El carrito y todo lo que se deriva de él.
 │   │   │   └── vistas.ts       # Las vistas como parte de la URL (el "atrás" del celular
 │   │   │                       # cierra la vista en vez de salir de la página).
@@ -142,9 +144,9 @@ src/
 │   │                            # de otra fila clickeable.
 │   ├── solapa.tsx               # La pestaña de la operativa: pestaña real, link con el
 │   │                            # mismo aspecto, o la página actual. Con el contador.
-│   ├── iconos/                  # El juego compartido (sección 5): trece, trazo por
-│   │                            # densidad, currentColor. El del cliente sigue aparte en
-│   │                            # app/[slug]/iconos.tsx hasta el paso 11.
+│   ├── iconos/                  # El juego compartido (sección 5): diecinueve, trazo por
+│   │                            # densidad, currentColor. Es el único del proyecto — el
+│   │                            # del cliente (app/[slug]/iconos.tsx) se borró en el 11.
 │   └── disponibilidad/          # Lo único compartido entre rutas que no es del sistema de
 │                                # diseño: la lista de interruptores de "sin stock" y su
 │                                # tiempo real, que usan la solapa de cada sector y la del
@@ -413,7 +415,9 @@ Para que eso funcione, **la Server Action tiene que devolver en su estado los va
 
 ### Dónde está aplicado
 
-**En todo el producto.** El patrón arrancó en `/app/usuarios/nuevo` y la normalización del sistema de diseño lo terminó de repartir: hoy los 19 `<select>` del proyecto van por `Campo as="select"`, los 19 con su `key` de intento, y no queda ni uno controlado con `value=`. Los radios y checkboxes que todavía usan `checked=` siguen sin vivir **ninguno adentro de un `<form action={...}>`** — son interruptores de pantalla (el filtro de la vista previa, el "una mesa / varias" del alta, el wake lock de cocina, los adicionales de la carta del cliente, y desde el paso 10 los del salón: los adicionales de un ítem, el "entiendo que no se deshace" de cerrar la cuenta y los radios de mesa del QR del mozo), así que no hay reset que los toque. Esa es la excepción escrita en `docs/DISENO.md`, sección 4.6: ahí `checked` es lo correcto, y lo que manda es el estado de React porque quien guarda es un botón que lo lee, no un envío de formulario.
+**En todo el producto.** El patrón arrancó en `/app/usuarios/nuevo` y la normalización del sistema de diseño lo terminó de repartir: hoy los 19 `<select>` del proyecto van por `Campo as="select"`, los 19 con su `key` de intento, y no queda ni uno controlado con `value=`. Los radios y checkboxes que todavía usan `checked=` siguen sin vivir **ninguno adentro de un `<form action={...}>`** — son interruptores de pantalla (el filtro de la vista previa, el "una mesa / varias" del alta, el wake lock de cocina, los adicionales y la modalidad de entrega de la carta del cliente, los adicionales de un ítem del salón, el "entiendo que no se deshace" de cerrar la cuenta y los radios de mesa del QR del mozo), así que no hay reset que los toque. Esa es la excepción escrita en `docs/DISENO.md`, sección 4.6: ahí `checked` es lo correcto, y lo que manda es el estado de React porque quien guarda es un botón que lo lee, no un envío de formulario.
+
+**Desde el paso 11 no queda ningún campo visible escrito a mano.** Todo `<input>`, `<select>` y `<textarea>` del producto sale de `Campo` o de `Opcion`; los únicos nativos que quedan en el árbol son **once `<input type="hidden">`** que llevan un id en su formulario, y que no tienen letra ni se ven. Por eso en ese paso se pudo borrar el andamio de los 16px de `globals.css`, que protegía del zoom de Safari en iOS a los campos que declaraban `text-base`.
 
 Que esto quede cerrado no significa que no pueda volver: **cualquier campo nuevo adentro de un `<form action={...}>` tiene que nacer con este patrón**, y es lo que `Campo` y `Opcion` imponen por API (ver `docs/DISENO.md`, secciones 4.1 y 4.6). La prop se llama `defaultChecked` y no `marcada` justamente para que la decisión se vea en el lugar de uso.
 

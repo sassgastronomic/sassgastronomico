@@ -3,6 +3,12 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Hoja } from "@/components/hoja";
+import { IconoReloj } from "@/components/iconos";
+import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { formatearPrecio } from "@/lib/landing/precios";
 
 import {
@@ -11,12 +17,7 @@ import {
   type LineaBorrador,
 } from "../almacen-local";
 import { ArmazonCarta, CartelNoTomaPedidos } from "../carta/armazon";
-import {
-  BarraPedido,
-  Hoja,
-  HojaProducto,
-  LineaDelPedido,
-} from "../carta/piezas";
+import { BarraPedido, HojaProducto, LineaDelPedido } from "../carta/piezas";
 import type { CategoriaCarta, LineaVista } from "../carta/tipos";
 import { useCarrito, type Carrito } from "../carta/usar-carrito";
 import {
@@ -26,7 +27,6 @@ import {
   paramsSinVistas,
   useVistas,
 } from "../carta/vistas";
-import { IconoReloj } from "../iconos";
 import { VigilarEstadoLocal } from "../vigilar-estado-local";
 import { crearBorradorMesa, type ResultadoBorradorQr } from "./actions";
 import { PantallaQr } from "./pantalla-qr";
@@ -177,59 +177,48 @@ export function CartaMesa({
         encabezado={
           <>
             {!tomandoPedidos && (
-              <p
-                role="status"
-                className="mt-5 rounded-2xl bg-amber-50 px-4 py-3.5 text-base text-pretty text-amber-950 ring-1 ring-amber-200"
-              >
-                <strong className="font-semibold">
-                  Ahora no estamos tomando pedidos.
-                </strong>{" "}
-                Podés mirar la carta igual; para pedir, llamá al mozo.
-              </p>
+              <div role="status" className="mt-5">
+                <CajaDeEstado
+                  tono="aviso"
+                  densidad="cliente"
+                  titulo="Ahora no estamos tomando pedidos"
+                >
+                  Podés mirar la carta igual; para pedir, llamá al mozo.
+                </CajaDeEstado>
+              </div>
             )}
+            {/* El código guardado. La superficie es neutra y el estado va
+                en la pastilla: vencido en gris, vigente en ámbar. */}
             {borrador && (
-              <button
+              <Tarjeta
+                densidad="cliente"
+                as="button"
                 type="button"
                 onClick={() => abrirVista(PARAM_QR, "1")}
-                className={`mt-5 flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left ring-1 ${
-                  vencido
-                    ? "bg-neutral-100 ring-neutral-300 active:bg-neutral-200"
-                    : "bg-amber-50 ring-amber-200 active:bg-amber-100"
-                }`}
+                className="mt-5 flex items-center gap-3"
               >
-                <IconoReloj
-                  className={`h-6 w-6 shrink-0 ${
-                    vencido ? "text-neutral-500" : "text-amber-700"
-                  }`}
-                />
+                <IconoReloj densidad="cliente" />
                 <span className="min-w-0 flex-1">
-                  <span
-                    className={`block font-semibold ${
-                      vencido ? "text-neutral-800" : "text-amber-950"
-                    }`}
-                  >
-                    {vencido ? "Tu código venció" : `Tu código: ${borrador.codigo}`}
+                  <span className="block font-bold text-tinta">
+                    {vencido
+                      ? "Tu código venció"
+                      : `Tu código: ${borrador.codigo}`}
                   </span>
-                  <span
-                    className={`block text-sm ${
-                      vencido ? "text-neutral-600" : "text-amber-800"
-                    }`}
-                  >
+                  <span className="block text-sm text-tinta-suave">
                     {vencido
                       ? "Tocá para armar el pedido de nuevo"
                       : "Tocá para mostrárselo al mozo"}
                   </span>
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={`text-xl ${
-                    vencido ? "text-neutral-500" : "text-amber-700"
-                  }`}
+                <Pastilla
+                  tono={vencido ? "neutro" : "aviso"}
+                  densidad="cliente"
+                  className="shrink-0"
                 >
-                  →
-                </span>
-              </button>
-            )}
+                  {vencido ? "Vencido" : "Vigente"}
+                </Pastilla>
+              </Tarjeta>
+              )}
           </>
         }
         carrito={carrito}
@@ -384,90 +373,96 @@ function HojaPedidoMesa({
 
   return (
     <Hoja
-      etiqueta="Tu pedido"
-      textoVolver="Seguir eligiendo"
+      densidad="cliente"
+      titulo="Tu pedido"
       onCerrar={onCerrar}
+      etiquetaCerrar="Seguir eligiendo"
       pie={
-        <>
+        <div className="space-y-3">
           {error && (
-            <p
-              role="alert"
-              className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-base font-medium text-red-800 ring-1 ring-red-200"
-            >
+            <CajaDeEstado tono="error" densidad="cliente">
               {error}
-            </p>
+            </CajaDeEstado>
           )}
-          <button
-            type="button"
-            onClick={confirmar}
-            disabled={bloqueado || pendiente}
-            className={`flex w-full items-center justify-between gap-4 rounded-2xl px-6 py-4 text-lg font-bold text-white disabled:cursor-not-allowed ${
-              lineasNoDisponibles > 0
-                ? "bg-red-700"
-                : "bg-green-600 shadow-lg shadow-green-600/20 active:bg-green-700 disabled:opacity-60"
-            }`}
-          >
-            {lineasNoDisponibles > 0 ? (
-              <span className="flex-1 text-center">
-                Sacá lo que ya no está disponible
-              </span>
-            ) : pendiente ? (
-              <span className="flex-1 text-center">Armando tu código…</span>
-            ) : (
-              <>
-                <span>Pedir esto</span>
-                <span className="tabular-nums">{formatearPrecio(total)}</span>
-              </>
-            )}
-          </button>
-        </>
+          {lineasNoDisponibles > 0 ? (
+            <Boton
+              densidad="cliente"
+              variante="peligro"
+              ancho="lleno"
+              type="button"
+              onClick={confirmar}
+              disabled
+            >
+              Sacá lo que ya no está disponible
+            </Boton>
+          ) : (
+            <Boton
+              densidad="cliente"
+              ancho="lleno"
+              type="button"
+              onClick={confirmar}
+              disabled={bloqueado}
+              cargando={pendiente}
+            >
+              {pendiente
+                ? "Armando tu código…"
+                : `Pedir esto — ${formatearPrecio(total)}`}
+            </Boton>
+          )}
+        </div>
       }
     >
-      <h2 className="text-2xl font-bold tracking-tight">Tu pedido</h2>
-
       {lineas.length === 0 ? (
-        <div className="mt-4 rounded-2xl bg-neutral-100 p-5 text-center">
-          <p className="text-base text-neutral-600">
-            Todavía no agregaste nada.
-          </p>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="mt-3 rounded-full bg-neutral-900 px-5 py-3 font-semibold text-white active:bg-neutral-700"
-          >
-            Ver la carta
-          </button>
-        </div>
+        <CajaDeEstado
+          tono="vacio"
+          densidad="cliente"
+          accion={
+            <Boton
+              densidad="cliente"
+              variante="secundario"
+              type="button"
+              onClick={onCerrar}
+            >
+              Ver la carta
+            </Boton>
+          }
+        >
+          Todavía no agregaste nada.
+        </CajaDeEstado>
       ) : (
         <>
-          <p className="mt-1 text-base text-pretty text-neutral-600">
+          <p className="text-base text-pretty text-tinta-suave">
             Cuando lo confirmes te vamos a dar un código para mostrarle al
             mozo. Tu pedido entra a la cocina cuando él lo escanea.
           </p>
 
-          <ul className="mt-4 divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200">
-            {lineas.map((linea) => (
-              <LineaDelPedido
-                key={linea.clave}
-                linea={linea}
-                onCambiarCantidad={(delta) =>
-                  carrito.cambiarCantidad(linea.clave, delta)
-                }
-                onQuitar={() => carrito.quitar(linea.clave)}
-              />
-            ))}
-          </ul>
+          <Tarjeta densidad="cliente" relleno="sin" className="mt-4">
+            <ul className="divide-y divide-tinta">
+              {lineas.map((linea) => (
+                <LineaDelPedido
+                  key={linea.clave}
+                  linea={linea}
+                  onCambiarCantidad={(delta) =>
+                    carrito.cambiarCantidad(linea.clave, delta)
+                  }
+                  onQuitar={() => carrito.quitar(linea.clave)}
+                />
+              ))}
+            </ul>
+          </Tarjeta>
 
+          {/* "TOTAL" en mayúsculas: es una etiqueta corta, que es
+              exactamente para lo que el cliente las usa. */}
           <div className="mt-5 flex items-baseline justify-between gap-4 px-1">
-            <span className="text-lg font-bold">Total</span>
-            <span className="text-2xl font-black tabular-nums">
+            <span className="text-base font-bold uppercase">Total</span>
+            <span className="font-display text-display-md tabular-nums">
               {formatearPrecio(total)}
             </span>
           </div>
-          <p className="mt-2 px-1 text-sm text-neutral-600">
+          <p className="mt-2 px-1 text-sm text-tinta-suave">
             No se paga online: el pago lo arreglás con el local.
           </p>
-          <p className="mt-1 px-1 text-xs text-neutral-500">
+          <p className="mt-1 px-1 text-xs text-tinta-suave">
             Documento no válido como factura.
           </p>
         </>

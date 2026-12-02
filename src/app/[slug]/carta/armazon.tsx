@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { IconoListo } from "../iconos";
+import { IconoTilde } from "@/components/iconos";
+import { Solapa } from "@/components/solapa";
+
 import { TarjetaProducto } from "./piezas";
 import type { Carrito } from "./usar-carrito";
 import { comportamientoScroll, idSeccion } from "./vistas";
@@ -79,14 +81,17 @@ export function ArmazonCarta({
     return () => observador.disconnect();
   }, [categoriasVistas]);
 
-  // Que la pastilla activa no quede escondida fuera de la barra.
+  // Que la solapa activa no quede escondida fuera de la barra. Se la busca
+  // por `aria-current`, que es lo que `Solapa` le pone a la elegida: antes
+  // había un `data-pastilla` puesto a mano para esto, y el atributo que ya
+  // dice "ésta es la actual" alcanza.
   useEffect(() => {
     const barra = refBarraCategorias.current;
     if (!barra || !categoriaActiva) return;
-    const pastilla = barra.querySelector(`[data-pastilla="${categoriaActiva}"]`);
-    if (!(pastilla instanceof HTMLElement)) return;
+    const solapa = barra.querySelector("[aria-current]");
+    if (!(solapa instanceof HTMLElement)) return;
     barra.scrollTo({
-      left: pastilla.offsetLeft - barra.clientWidth / 2 + pastilla.clientWidth / 2,
+      left: solapa.offsetLeft - barra.clientWidth / 2 + solapa.clientWidth / 2,
       behavior: comportamientoScroll(),
     });
   }, [categoriaActiva]);
@@ -99,13 +104,15 @@ export function ArmazonCarta({
   }
 
   return (
-    <div className="min-h-dvh flex-1 bg-neutral-50 font-sans text-neutral-900 scheme-light">
-      <header className="bg-white">
+    <div className="min-h-dvh flex-1 bg-crema text-tinta scheme-light">
+      {/* El encabezado es la única superficie de papel de la pantalla, con su
+          borde de abajo en tinta: es la chapa del nombre del local. */}
+      <header className="borde-b-cliente border-tinta bg-papel">
         <div className="mx-auto max-w-2xl px-4 pt-10 pb-6">
-          <h1 className="text-3xl leading-tight font-black tracking-tight text-balance">
+          <h1 className="font-display text-display-lg text-balance uppercase">
             {titulo}
           </h1>
-          <p className="mt-2 text-base text-pretty text-neutral-600">
+          <p className="mt-2 text-base text-pretty text-tinta-suave">
             {subtitulo}
           </p>
           {encabezado}
@@ -115,31 +122,28 @@ export function ArmazonCarta({
       {categoriasVistas.length > 1 && (
         <nav
           aria-label="Categorías de la carta"
-          className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur"
+          // Sin `backdrop-blur` ni fondo translúcido: el velo es la única
+          // transparencia que el sistema admite (sección 3), y todo lo demás
+          // es color plano. Papel opaco con su borde de abajo.
+          className="sticky top-0 z-30 borde-b-cliente border-tinta bg-papel"
         >
           <div
             ref={refBarraCategorias}
             className="relative mx-auto flex max-w-2xl gap-2 overflow-x-auto px-4 py-3 scrollbar-none [&::-webkit-scrollbar]:hidden"
           >
-            {categoriasVistas.map((categoria) => {
-              const activa = categoria.id === categoriaActiva;
-              return (
-                <button
-                  key={categoria.id}
-                  type="button"
-                  data-pastilla={categoria.id}
-                  onClick={() => irACategoria(categoria.id)}
-                  aria-current={activa ? "true" : undefined}
-                  className={`shrink-0 rounded-full px-4 py-2.5 text-base font-semibold whitespace-nowrap transition-colors ${
-                    activa
-                      ? "bg-neutral-900 text-white"
-                      : "bg-neutral-100 text-neutral-700 active:bg-neutral-200"
-                  }`}
-                >
-                  {categoria.nombre}
-                </button>
-              );
-            })}
+            {/* La cuarta forma de `Solapa`: estado de navegación dentro de
+                la misma página, sin panel que cambie. */}
+            {categoriasVistas.map((categoria) => (
+              <Solapa
+                key={categoria.id}
+                densidad="cliente"
+                elegida={categoria.id === categoriaActiva}
+                onElegir={() => irACategoria(categoria.id)}
+                className="shrink-0"
+              >
+                {categoria.nombre}
+              </Solapa>
+            ))}
           </div>
         </nav>
       )}
@@ -155,7 +159,7 @@ export function ArmazonCarta({
           >
             <h2
               id={`titulo-${idSeccion(categoria.id)}`}
-              className="mb-3 text-xl font-bold tracking-tight"
+              className="mb-3 font-display text-display-sm uppercase"
             >
               {categoria.nombre}
             </h2>
@@ -174,7 +178,7 @@ export function ArmazonCarta({
           </section>
         ))}
 
-        <footer className="space-y-4 pt-2 text-center text-sm text-neutral-500">
+        <footer className="space-y-4 pt-2 text-center text-sm text-tinta-suave">
           {pieCarta}
         </footer>
       </main>
@@ -187,8 +191,10 @@ export function ArmazonCarta({
       </p>
       {textoAviso && !hojaAbierta && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
-          <p className="flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-base font-semibold text-white shadow-lg">
-            <IconoListo className="h-5 w-5 shrink-0" />
+          {/* Verde de éxito sólido, con su texto claro y el tilde. La sombra
+              dura y el borde porque es una chapa que flota sobre la carta. */}
+          <p className="flex items-center gap-2 rounded-chapa borde-cliente border-tinta bg-exito-solido px-5 py-2.5 text-base font-bold text-exito-texto-solido shadow-chapa">
+            <IconoTilde densidad="cliente" className="h-5 w-5" />
             {textoAviso}
           </p>
         </div>
@@ -201,7 +207,7 @@ export function ArmazonCarta({
 export function CartelNoTomaPedidos({ texto }: { texto: string }) {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <p className="mx-auto max-w-2xl rounded-2xl bg-neutral-800 px-5 py-3.5 text-center text-base font-semibold text-white shadow-lg">
+      <p className="mx-auto max-w-2xl rounded-chapa borde-cliente border-tinta bg-apagado px-5 py-3.5 text-center text-base font-bold text-crema shadow-chapa">
         {texto}
       </p>
     </div>

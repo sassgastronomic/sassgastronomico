@@ -1,12 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 
+import { Boton } from "@/components/boton";
+import { Campo } from "@/components/campo";
+import { Hoja } from "@/components/hoja";
+import {
+  IconoChat,
+  IconoCompartir,
+  IconoCopiar,
+} from "@/components/iconos";
+import { Tarjeta } from "@/components/tarjeta";
 import { enlaceWhatsApp, mensajeConsultaPedido } from "@/lib/landing/whatsapp";
 
 import type { PedidoReciente } from "./almacen-local";
-import { IconoChat, IconoCompartir, IconoCopiar } from "./iconos";
 
 function sinSuscripcion() {
   return () => {};
@@ -99,93 +106,109 @@ export function PantallaEnviado({
   );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-enviado"
-      className="fixed inset-0 z-50 overflow-y-auto bg-neutral-50 font-sans text-neutral-900 scheme-light"
+    <Hoja
+      densidad="cliente"
+      titulo={`Tu pedido es el #${numero}`}
+      onCerrar={onVolverALaCarta}
+      etiquetaCerrar="Volver a la carta"
+      pie={
+        <Boton
+          densidad="cliente"
+          variante="secundario"
+          ancho="lleno"
+          type="button"
+          onClick={onVolverALaCarta}
+        >
+          Volver a la carta
+        </Boton>
+      }
     >
-      <div className="mx-auto flex min-h-full max-w-md flex-col px-5 pt-12 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex-1">
-          <p className="text-base font-semibold text-neutral-500">
-            {comercio.nombre}
-          </p>
-          <h1
-            id="titulo-enviado"
-            className="mt-1 text-3xl leading-tight font-black tracking-tight text-balance"
-          >
-            Tu pedido es el #{numero}
-          </h1>
-          <p className="mt-3 text-lg font-semibold text-pretty text-neutral-900">
-            {pedido
-              ? "Falta un paso: mandáselo al local por WhatsApp."
-              : "Falta un paso: avisale al local por WhatsApp."}
-          </p>
-          <p className="mt-1 text-base text-pretty text-neutral-600">
-            Es por ahí que el local te va a contestar.
-          </p>
+      <p className="text-sm font-bold tracking-wide text-tinta-suave uppercase">
+        {comercio.nombre}
+      </p>
+      <p className="mt-3 text-base font-medium text-pretty text-tinta">
+        {pedido
+          ? "Falta un paso: mandáselo al local por WhatsApp."
+          : "Falta un paso: avisale al local por WhatsApp."}
+      </p>
+      <p className="mt-1 text-base text-pretty text-tinta-suave">
+        Es por ahí que el local te va a contestar.
+      </p>
 
-          {/* El paso que falta, arriba de todo y lo más grande de la
-              pantalla: sin este mensaje el local no tiene cómo hablarle. */}
-          <a
-            href={enlaceChat}
-            // En la compu, pestaña nueva para no perder esta pantalla. En
-            // el celular, la misma: el sistema le pasa el link a la app.
-            target={enPestanaNueva ? "_blank" : undefined}
-            rel={enPestanaNueva ? "noopener noreferrer" : undefined}
-            className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl bg-green-600 px-6 py-5 text-xl font-bold text-white shadow-lg shadow-green-600/25 active:bg-green-700"
-          >
-            <IconoChat className="h-7 w-7 shrink-0" />
-            {pedido ? "Enviá tu pedido por WhatsApp" : "Escribile al local"}
-          </a>
-          <p className="mt-3 text-base text-pretty text-neutral-600">
-            {pedido
-              ? "Se abre el chat del local con tu pedido ya escrito: solo tenés que apretar enviar."
-              : `Se abre el chat del local: contale que hiciste el pedido #${numero}.`}
+      {/* El paso que falta, y lo más prominente de la pantalla: sin este
+          mensaje el local no tiene cómo hablarle. Es el primario de la
+          hoja aunque el botón del pie sea el de salir — el pie es la
+          salida, no la acción. */}
+      <Boton
+        href={enlaceChat}
+        densidad="cliente"
+        ancho="lleno"
+        className="mt-5"
+        // En la compu, pestaña nueva para no perder esta pantalla. En el
+        // celular, la misma: el sistema le pasa el link a la app.
+        target={enPestanaNueva ? "_blank" : undefined}
+        rel={enPestanaNueva ? "noopener noreferrer" : undefined}
+        icono={<IconoChat densidad="cliente" />}
+      >
+        {pedido ? "Enviá tu pedido por WhatsApp" : "Escribile al local"}
+      </Boton>
+      <p className="mt-3 text-base text-pretty text-tinta-suave">
+        {pedido
+          ? "Se abre el chat del local con tu pedido ya escrito: solo tenés que apretar enviar."
+          : `Se abre el chat del local: contale que hiciste el pedido #${numero}.`}
+      </p>
+
+      {pedido ? (
+        <Tarjeta densidad="cliente" as="section" className="mt-9">
+          <h2 className="font-display text-display-sm uppercase">
+            Guardá este link
+          </h2>
+          <p className="mt-1 text-base text-pretty text-tinta-suave">
+            Con él ves cómo va tu pedido: cuándo lo aceptan y cuándo está
+            listo.
           </p>
-
-          {pedido ? (
-            <section className="mt-9 rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-              <h2 className="text-lg font-bold">Guardá este link</h2>
-              <p className="mt-1 text-base text-pretty text-neutral-600">
-                Con él ves cómo va tu pedido: cuándo lo aceptan y cuándo
-                está listo.
-              </p>
-              <p className="mt-3 rounded-xl bg-neutral-100 px-3 py-2.5 font-mono text-sm break-all text-neutral-700 select-all">
-                {pedido.link}
-              </p>
-              <BotonesLink link={pedido.link} numero={numero} />
-              <Link
-                href={`/${slug}/pedido/${pedido.codigo}`}
-                className="mt-3 flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold text-neutral-900 ring-1 ring-neutral-300 active:bg-neutral-100"
-              >
-                Ver cómo va mi pedido
-                <span aria-hidden="true">→</span>
-              </Link>
-              <p className="mt-4 text-sm text-pretty text-neutral-600">
-                Si lo perdés, pedíselo al local por WhatsApp. También va en
-                el mensaje que le mandás.
-              </p>
-            </section>
-          ) : (
-            <p className="mt-9 rounded-2xl bg-white p-5 text-base text-pretty text-neutral-600 ring-1 ring-neutral-200">
-              Si no tenés el link para seguir tu pedido, pedíselo al local
-              por WhatsApp.
-            </p>
-          )}
-        </div>
-
-        <div className="mt-10">
-          <button
-            type="button"
-            onClick={onVolverALaCarta}
-            className="w-full rounded-2xl bg-white px-6 py-4 text-lg font-semibold text-neutral-900 ring-1 ring-neutral-200 active:bg-neutral-100"
+          {/* El link en un campo de solo lectura y no en un `<p>`: así se
+              puede tocar y copiar a mano en cualquier navegador, incluso
+              donde el portapapeles no existe (fuera de https). `font-codigo`
+              porque es una cadena que se lee carácter por carácter, que es
+              para lo que existe la monoespaciada del sistema — antes era un
+              `font-mono` escrito a mano, el último del proyecto. */}
+          <Campo
+            as="input"
+            densidad="cliente"
+            className="mt-3"
+            id="link-seguimiento"
+            etiqueta="Link para seguir tu pedido"
+            etiquetaOculta
+            type="text"
+            readOnly
+            value={pedido.link}
+            claseControl="font-codigo select-all"
+          />
+          <BotonesLink link={pedido.link} numero={numero} />
+          <Boton
+            href={`/${slug}/pedido/${pedido.codigo}`}
+            densidad="cliente"
+            variante="secundario"
+            ancho="lleno"
+            className="mt-3"
           >
-            Volver a la carta
-          </button>
-        </div>
-      </div>
-    </div>
+            Ver cómo va mi pedido
+          </Boton>
+          <p className="mt-4 text-sm text-pretty text-tinta-suave">
+            Si lo perdés, pedíselo al local por WhatsApp. También va en el
+            mensaje que le mandás.
+          </p>
+        </Tarjeta>
+      ) : (
+        <Tarjeta densidad="cliente" className="mt-9">
+          <p className="text-base text-pretty text-tinta-suave">
+            Si no tenés el link para seguir tu pedido, pedíselo al local por
+            WhatsApp.
+          </p>
+        </Tarjeta>
+      )}
+    </Hoja>
   );
 }
 
@@ -221,28 +244,28 @@ function BotonesLink({ link, numero }: { link: string; numero: number }) {
     }
   }
 
-  const estiloBoton =
-    "flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold";
-
   return (
     <div className={`mt-3 grid gap-2 ${puedeCompartir ? "grid-cols-2" : ""}`}>
-      <button
+      <Boton
+        densidad="cliente"
+        ancho="lleno"
         type="button"
         onClick={copiar}
-        className={`${estiloBoton} bg-neutral-900 text-white active:bg-neutral-700`}
+        icono={<IconoCopiar densidad="cliente" />}
       >
-        <IconoCopiar className="h-5 w-5 shrink-0" />
         <span aria-live="polite">{copiado ? "¡Copiado!" : "Copiar link"}</span>
-      </button>
+      </Boton>
       {puedeCompartir && (
-        <button
+        <Boton
+          densidad="cliente"
+          variante="secundario"
+          ancho="lleno"
           type="button"
           onClick={compartir}
-          className={`${estiloBoton} bg-neutral-100 text-neutral-900 active:bg-neutral-200`}
+          icono={<IconoCompartir densidad="cliente" />}
         >
-          <IconoCompartir className="h-5 w-5 shrink-0" />
           Compartir
-        </button>
+        </Boton>
       )}
     </div>
   );

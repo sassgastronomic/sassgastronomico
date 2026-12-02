@@ -259,3 +259,89 @@ export function IconoAtencion(props: PropsIcono) {
     </Icono>
   );
 }
+
+// ---------------------------------------------------------------------
+// Los seis que trajo el cliente en el paso 11
+//
+// Venían de `src/app/[slug]/iconos.tsx`, que era un segundo juego de iconos
+// hecho antes del sistema y que este paso borró: no pueden convivir dos.
+// Los otros seis de ese archivo ya tenían equivalente acá (reloj, olla,
+// bolsa, más, menos, y su "cerrar" que es `cruz`).
+// ---------------------------------------------------------------------
+
+/**
+ * `listo` y `cancelado` son el tilde y la cruz **dentro de un círculo**, y
+ * son glifos aparte de `tilde` y `cruz` por lo que significan, no por cómo
+ * se ven: `tilde` es "marcá esto" y `cruz` es "cerrá esto" —los dos son
+ * acciones—, mientras que éstos dos son estados terminados. Se usan a 40px
+ * en el seguimiento del pedido, donde son lo primero que el cliente mira, y
+ * ahí un trazo suelto sin nada alrededor se lee como un adorno.
+ */
+export function IconoListo(props: PropsIcono) {
+  return (
+    <Icono {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12.5 2.5 2.5L16 9.5" />
+    </Icono>
+  );
+}
+
+export function IconoCancelado(props: PropsIcono) {
+  return (
+    <Icono {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m9 9 6 6M15 9l-6 6" />
+    </Icono>
+  );
+}
+
+/** El local: la pantalla de "acá no hay nada para pedir" y la del QR apagado. */
+export function IconoLocal(props: PropsIcono) {
+  return (
+    <Icono {...props}>
+      <path d="M4 11v9h16v-9" />
+      <path d="M3 10 5 4h14l2 6" />
+      <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+      <path d="M10 20v-5h4v5" />
+    </Icono>
+  );
+}
+
+/**
+ * El chat. Es siempre WhatsApp en el producto, pero el icono es un globo de
+ * diálogo genérico y no el logo: el logo de otra empresa no entra en un
+ * sistema de diseño propio, y además el texto de al lado ya dice "por
+ * WhatsApp".
+ */
+export function IconoChat(props: PropsIcono) {
+  return (
+    <Icono {...props}>
+      <path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z" />
+      <path d="M9 10.5h6M9 13.5h4" />
+    </Icono>
+  );
+}
+
+/**
+ * Copiar, para el link de seguimiento. El original tenía un `rx="2"` en el
+ * rectángulo de adelante: un radio dibujado a mano, que es justo lo que el
+ * canto recto del sistema no tiene. Acá va con esquina viva.
+ */
+export function IconoCopiar(props: PropsIcono) {
+  return (
+    <Icono {...props}>
+      <path d="M9 9h11v11H9z" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+    </Icono>
+  );
+}
+
+/** Compartir, al lado de copiar: el menú nativo del celular. */
+export function IconoCompartir(props: PropsIcono) {
+  return (
+    <Icono {...props}>
+      <path d="M12 3v12M8 7l4-4 4 4" />
+      <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+    </Icono>
+  );
+}

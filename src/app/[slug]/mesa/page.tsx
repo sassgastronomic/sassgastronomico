@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 
+import { IconoLocal, IconoReloj } from "@/components/iconos";
+
 import { AvisoPublico } from "../aviso-publico";
 import { aCategoriasCarta, obtenerCarta } from "../carta-leida";
-import { IconoLocal, IconoReloj } from "../iconos";
 import { CartaMesa } from "./carta-mesa";
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+// Igual que la landing: `papel`, no blanco puro.
+export const viewport: Viewport = { themeColor: "#fffcf4" };
 
 /**
  * `noindex` siempre: es la pantalla de un QR pegado en una mesa, no una
@@ -61,7 +63,7 @@ export default async function PaginaMesa({
           Puede que el código QR esté dañado o que el local no esté tomando
           pedidos por acá en este momento.
         </p>
-        <p className="font-semibold text-neutral-700">
+        <p className="font-bold text-tinta">
           Llamá al mozo y pedile la carta.
         </p>
       </AvisoPublico>
@@ -77,12 +79,10 @@ export default async function PaginaMesa({
     return (
       <AvisoPublico
         titulo={`${comercio.nombre} no toma pedidos por QR`}
-        icono={<IconoLocal className="h-8 w-8" />}
+        icono={<IconoLocal densidad="cliente" className="h-8 w-8" />}
       >
         <p>Acá el pedido se lo hacés al mozo.</p>
-        <p className="font-semibold text-neutral-700">
-          Llamalo y pedile la carta.
-        </p>
+        <p className="font-bold text-tinta">Llamalo y pedile la carta.</p>
       </AvisoPublico>
     );
   }
@@ -93,9 +93,9 @@ export default async function PaginaMesa({
     return (
       <AvisoPublico
         titulo={`${comercio.nombre} todavía no tiene su carta cargada`}
-        icono={<IconoReloj className="h-8 w-8" />}
+        icono={<IconoReloj densidad="cliente" className="h-8 w-8" />}
       >
-        <p className="font-semibold text-neutral-700">
+        <p className="font-bold text-tinta">
           Llamá al mozo y pedile la carta.
         </p>
       </AvisoPublico>

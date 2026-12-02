@@ -1,81 +1,45 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
+import { Campo } from "@/components/campo";
+import { Hoja } from "@/components/hoja";
+import { IconoMas, IconoMenos } from "@/components/iconos";
+import { Opcion } from "@/components/opcion";
+import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { formatearPrecio, subtotalLinea } from "@/lib/landing/precios";
 import { LIMITES_PEDIDO } from "@/lib/landing/validacion";
 
-import { IconoCerrar, IconoMas, IconoMenos } from "../iconos";
 import type { LineaVista, ProductoCarta } from "./tipos";
 
 /**
  * Las piezas visuales que comparten la landing de take away (`/{slug}`) y
- * el pedido por QR de mesa (`/{slug}/mesa`): la tarjeta de un producto, la
- * hoja de pantalla completa, el contador de cantidad, la barra del pedido
- * y la línea del pedido. Ninguna sabe en qué pantalla está — todo lo que
- * cambia entra por props.
+ * el pedido por QR de mesa (`/{slug}/mesa`): la tarjeta de un producto, el
+ * contador de cantidad, la barra del pedido y la línea del pedido. Ninguna
+ * sabe en qué pantalla está — todo lo que cambia entra por props.
  *
  * Se usan desde el celular, por gente de cualquier edad y sin
  * explicación: nada chiquito que apuntar, todo con texto además del ícono,
  * y el botón principal siempre a mano abajo.
+ *
+ * **Acá vivía una `Hoja` local**, exportada y usada por tres pantallas (la
+ * de producto de acá, la del pedido de la landing y la del pedido de la
+ * mesa). Se borró en el paso 11: es la cuarta y última de las capas a mano
+ * del proyecto, y lo que hacía ya lo hace la `Hoja` del sistema. Lo que
+ * ganan las tres pantallas de una: Escape, el foco atrapado, el clic en el
+ * velo y el área segura del iPhone en el pie — ninguna de las cuatro lo
+ * tenía completo.
+ *
+ * Lo que se perdió, y vale decirlo: el botón de arriba decía
+ * "← Volver a la carta" con palabras, que para un desconocido de cualquier
+ * edad es más claro que una cruz. La `Hoja` del sistema lleva título y una
+ * ✕ con `aria-label`, que es lo que define la sección 4.4 — el título
+ * visible (antes solo era `aria-label`) compensa parte de eso, y el botón
+ * del pie sigue siendo la salida grande.
  */
-
-/**
- * Pantalla completa en el celular (nada chiquito que apuntar), ventana
- * centrada en la compu. Arriba un "← Volver" con texto (más claro que una
- * cruz para cualquiera), y el botón principal fijo abajo, siempre a mano.
- */
-export function Hoja({
-  etiqueta,
-  textoVolver,
-  onCerrar,
-  pie,
-  children,
-}: {
-  etiqueta: string;
-  textoVolver: string;
-  onCerrar: () => void;
-  pie: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center font-sans text-neutral-900 scheme-light sm:bg-neutral-950/40 sm:p-6">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={etiqueta}
-        className="flex h-full w-full flex-col bg-white sm:h-auto sm:max-h-[min(90dvh,52rem)] sm:max-w-lg sm:overflow-hidden sm:rounded-3xl sm:shadow-2xl"
-      >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-100 px-2 py-2">
-          <button
-            type="button"
-            // Al abrir la hoja, el foco entra en ella (teclado y lector de
-            // pantalla); en el celular no abre el teclado: es un botón.
-            autoFocus
-            onClick={onCerrar}
-            className="rounded-full px-3 py-2.5 text-base font-semibold text-neutral-700 active:bg-neutral-100"
-          >
-            ← {textoVolver}
-          </button>
-          <button
-            type="button"
-            onClick={onCerrar}
-            aria-label="Cerrar"
-            className="hidden h-10 w-10 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 sm:flex"
-          >
-            <IconoCerrar className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-8">
-          {children}
-        </div>
-        <div className="shrink-0 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {pie}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function Contador({
   valor,
@@ -89,32 +53,28 @@ export function Contador({
   onSumar: () => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={etiqueta}
-      className="flex items-center gap-1 rounded-full bg-neutral-100 p-1"
-    >
-      <button
+    <div role="group" aria-label={etiqueta} className="flex items-center gap-2">
+      <Boton
+        densidad="cliente"
+        variante="secundario"
         type="button"
         onClick={onRestar}
         disabled={valor <= 1}
+        icono={<IconoMenos densidad="cliente" />}
         aria-label="Uno menos"
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-neutral-900 shadow-sm active:bg-neutral-200 disabled:opacity-40 disabled:shadow-none"
-      >
-        <IconoMenos className="h-5 w-5" />
-      </button>
-      <span className="w-9 text-center text-lg font-bold tabular-nums">
+      />
+      <span className="w-9 text-center font-display text-display-sm tabular-nums">
         {valor}
       </span>
-      <button
+      <Boton
+        densidad="cliente"
+        variante="secundario"
         type="button"
         onClick={onSumar}
         disabled={valor >= LIMITES_PEDIDO.cantidad}
+        icono={<IconoMas densidad="cliente" />}
         aria-label="Uno más"
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-neutral-900 shadow-sm active:bg-neutral-200 disabled:opacity-40 disabled:shadow-none"
-      >
-        <IconoMas className="h-5 w-5" />
-      </button>
+      />
     </div>
   );
 }
@@ -132,83 +92,94 @@ export function TarjetaProducto({
   onElegir: () => void;
 }) {
   if (producto.sinStock) {
-    // En gris y con la leyenda, no oculto: si el cliente lo viene a buscar,
-    // tiene que entender por qué no lo puede pedir.
+    // Apagado y con la palabra, no oculto: si el cliente lo viene a buscar,
+    // tiene que entender por qué no lo puede pedir. La superficie es la
+    // misma de siempre y lo que cambia es el texto y la pastilla — pintarle
+    // el fondo dejaría dos clases de fondo peleándose con el `bg-papel` de
+    // la densidad.
     return (
-      <div className="flex items-start justify-between gap-4 rounded-2xl border border-neutral-200 bg-neutral-100 p-4">
-        <div className="min-w-0">
-          <p className="text-base font-semibold text-neutral-500">
-            {producto.nombre}
-          </p>
-          {producto.descripcion && (
-            <p className="mt-1 line-clamp-2 text-sm leading-snug text-neutral-400">
-              {producto.descripcion}
+      <Tarjeta densidad="cliente">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-base font-medium text-tinta-suave">
+              {producto.nombre}
             </p>
-          )}
-          <p className="mt-2 inline-flex rounded-full bg-neutral-200 px-2.5 py-1 text-sm font-semibold text-neutral-600">
-            Sin stock por ahora
+            {producto.descripcion && (
+              <p className="mt-1 line-clamp-2 text-sm leading-snug text-tinta-suave">
+                {producto.descripcion}
+              </p>
+            )}
+            <Pastilla tono="neutro" densidad="cliente" className="mt-2">
+              Sin stock por ahora
+            </Pastilla>
+          </div>
+          <p className="shrink-0 font-display text-xl text-tinta-suave tabular-nums">
+            {formatearPrecio(producto.precio)}
           </p>
         </div>
-        <p className="shrink-0 text-base font-semibold text-neutral-400 tabular-nums">
-          {formatearPrecio(producto.precio)}
-        </p>
-      </div>
+      </Tarjeta>
     );
   }
 
   if (soloVer) {
     return (
-      <div className="flex items-start justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-4">
-        <div className="min-w-0">
-          <p className="text-base font-semibold text-neutral-900">
-            {producto.nombre}
-          </p>
-          {producto.descripcion && (
-            <p className="mt-1 line-clamp-2 text-sm leading-snug text-neutral-500">
-              {producto.descripcion}
+      <Tarjeta densidad="cliente">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-base font-medium text-tinta">
+              {producto.nombre}
             </p>
-          )}
+            {producto.descripcion && (
+              <p className="mt-1 line-clamp-2 text-sm leading-snug text-tinta-suave">
+                {producto.descripcion}
+              </p>
+            )}
+          </div>
+          <p className="shrink-0 font-display text-xl tabular-nums">
+            {formatearPrecio(producto.precio)}
+          </p>
         </div>
-        <p className="shrink-0 text-base font-bold text-neutral-900 tabular-nums">
-          {formatearPrecio(producto.precio)}
-        </p>
-      </div>
+      </Tarjeta>
     );
   }
 
+  // La tarjeta entera es el blanco de toque, que es para lo que `Tarjeta`
+  // aprendió a ser clickeable en este paso: un producto se toca completo, no
+  // un "+" chiquito al costado.
   return (
-    <button
-      type="button"
-      onClick={onElegir}
-      className="flex w-full items-start justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-4 text-left shadow-sm transition active:scale-[0.99] active:bg-neutral-50"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold text-neutral-900">
-          {producto.nombre}
-        </span>
-        {producto.descripcion && (
-          <span className="mt-1 line-clamp-2 block text-sm leading-snug text-neutral-500">
-            {producto.descripcion}
+    <Tarjeta densidad="cliente" as="button" type="button" onClick={onElegir}>
+      <span className="flex items-start justify-between gap-4">
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-medium text-tinta">
+            {producto.nombre}
           </span>
-        )}
-        <span className="mt-2 block text-base font-bold text-neutral-900 tabular-nums">
-          {formatearPrecio(producto.precio)}
+          {producto.descripcion && (
+            <span className="mt-1 line-clamp-2 block text-sm leading-snug text-tinta-suave">
+              {producto.descripcion}
+            </span>
+          )}
+          <span className="mt-2 block font-display text-xl tabular-nums">
+            {formatearPrecio(producto.precio)}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-2">
+          {/* El "+" sigue estando aunque toda la tarjeta sea tocable: es lo
+              que dice que esto agrega algo y no abre una ficha. Cuadrado,
+              como todo el resto. */}
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 items-center justify-center rounded-chapa bg-esmalte text-esmalte-texto"
+          >
+            <IconoMas densidad="cliente" className="h-5 w-5" />
+          </span>
+          {enElPedido > 0 && (
+            <Pastilla tono="exito" densidad="cliente">
+              {enElPedido} en tu pedido
+            </Pastilla>
+          )}
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-2">
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-900 text-white"
-        >
-          <IconoMas className="h-5 w-5" />
-        </span>
-        {enElPedido > 0 && (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-emerald-800 ring-1 ring-emerald-600/20">
-            {enElPedido} en tu pedido
-          </span>
-        )}
-      </span>
-    </button>
+    </Tarjeta>
   );
 }
 
@@ -233,36 +204,36 @@ export function BarraPedido({
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="pointer-events-auto mx-auto max-w-2xl">
         {unidades === 0 ? (
-          <div className="flex items-center justify-between gap-4 rounded-2xl bg-white px-5 py-3.5 shadow-lg ring-1 ring-neutral-200">
+          <Tarjeta densidad="cliente" className="flex items-center justify-between gap-4">
             <span className="min-w-0">
-              <span className="block font-semibold text-neutral-900">
-                {textoVacio}
-              </span>
-              <span className="block text-sm text-neutral-500">
+              <span className="block font-bold text-tinta">{textoVacio}</span>
+              <span className="block text-sm text-tinta-suave">
                 Tocá un producto para agregarlo
               </span>
             </span>
-            <span className="shrink-0 text-lg font-bold text-neutral-400 tabular-nums">
+            <span className="shrink-0 font-display text-xl text-tinta-suave tabular-nums">
               {formatearPrecio(0)}
             </span>
-          </div>
+          </Tarjeta>
         ) : (
+          // Una sola clase de fondo en cada rama: cuál gana no lo decide el
+          // orden del `className`.
           <button
             type="button"
             onClick={onAbrir}
-            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-white shadow-xl transition ${
+            className={`flex w-full items-center gap-3 rounded-chapa borde-cliente border-tinta px-4 py-3.5 shadow-chapa active:translate-x-px active:translate-y-px active:shadow-chapa-sm ${
               hayNoDisponibles
-                ? "bg-red-700 active:bg-red-800"
-                : "bg-neutral-900 active:bg-neutral-700"
+                ? "bg-error-solido text-error-texto-solido"
+                : "bg-esmalte text-esmalte-texto"
             }`}
           >
-            <span className="flex h-9 min-w-9 items-center justify-center rounded-full bg-white/15 px-2 text-base font-bold tabular-nums">
+            <span className="flex h-9 min-w-9 items-center justify-center rounded-chapa bg-papel px-2 text-base font-bold text-tinta tabular-nums">
               {unidades}
             </span>
-            <span className="flex-1 text-left text-lg font-semibold">
+            <span className="flex-1 text-left text-base font-bold uppercase">
               {hayNoDisponibles ? "Revisá tu pedido" : textoAbrir}
             </span>
-            <span className="text-lg font-bold tabular-nums">
+            <span className="font-display text-xl tabular-nums">
               {formatearPrecio(total)}
             </span>
           </button>
@@ -310,11 +281,14 @@ export function HojaProducto({
 
   return (
     <Hoja
-      etiqueta={producto.nombre}
-      textoVolver="Volver a la carta"
+      densidad="cliente"
+      titulo={producto.nombre}
       onCerrar={onCerrar}
+      etiquetaCerrar="Volver a la carta"
       pie={
-        <button
+        <Boton
+          densidad="cliente"
+          ancho="lleno"
           type="button"
           onClick={() =>
             onAgregar(
@@ -324,69 +298,62 @@ export function HojaProducto({
             )
           }
           disabled={producto.sinStock}
-          className="flex w-full items-center justify-between gap-4 rounded-2xl bg-neutral-900 px-6 py-4 text-lg font-bold text-white active:bg-neutral-700 disabled:bg-neutral-300 disabled:text-neutral-600"
         >
-          <span>
-            {producto.sinStock
-              ? "Sin stock por ahora"
-              : cantidad > 1
-                ? `Agregar ${cantidad} al pedido`
-                : "Agregar al pedido"}
-          </span>
-          {!producto.sinStock && (
-            <span className="tabular-nums">{formatearPrecio(subtotal)}</span>
-          )}
-        </button>
+          {producto.sinStock
+            ? "Sin stock por ahora"
+            : cantidad > 1
+              ? `Agregar ${cantidad} — ${formatearPrecio(subtotal)}`
+              : `Agregar — ${formatearPrecio(subtotal)}`}
+        </Boton>
       }
     >
-      <p className="text-sm font-semibold tracking-wide text-neutral-500 uppercase">
+      <p className="text-sm font-bold tracking-wide text-tinta-suave uppercase">
         {producto.categoriaNombre}
       </p>
-      <h2 className="mt-1 text-2xl leading-tight font-bold tracking-tight text-balance">
-        {producto.nombre}
-      </h2>
       {producto.descripcion && (
-        <p className="mt-2 text-base leading-relaxed text-pretty text-neutral-600">
+        <p className="mt-2 text-base leading-relaxed text-pretty text-tinta-suave">
           {producto.descripcion}
         </p>
       )}
-      <p className="mt-3 text-xl font-bold tabular-nums">
+      <p className="mt-3 font-display text-display-sm tabular-nums">
         {formatearPrecio(producto.precio)}
       </p>
 
       {producto.sinStock ? (
-        <p className="mt-6 rounded-2xl bg-neutral-100 p-4 text-base font-semibold text-neutral-600">
+        <CajaDeEstado tono="aviso" densidad="cliente" className="mt-6">
           Este producto no tiene stock por ahora, así que no se puede pedir.
-        </p>
+        </CajaDeEstado>
       ) : (
         <>
           {producto.adicionales.length > 0 && (
             <fieldset className="mt-8">
+              {/* Sin mayúsculas: es una pregunta, y las mayúsculas del
+                  cliente son para etiquetas cortas tipo "TOTAL". */}
               <legend className="text-lg font-bold">¿Le agregás algo?</legend>
-              <p className="text-sm text-neutral-500">
+              <p className="text-sm text-tinta-suave">
                 Opcional. Podés elegir varios.
               </p>
               <div className="mt-3 space-y-2">
                 {producto.adicionales.map((adicional) => (
-                  <label
+                  // `checked` y no `defaultChecked`: la excepción de la
+                  // sección 4.6 — esto no viaja en ningún
+                  // `<form action={...}>`, el pedido lo arma el botón del
+                  // pie con el estado de React.
+                  <Opcion
                     key={adicional.id}
-                    className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-neutral-200 px-4 py-3.5 has-checked:border-neutral-900 has-checked:bg-neutral-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={elegidos.has(adicional.id)}
-                      onChange={() => alternar(adicional.id)}
-                      className="h-6 w-6 shrink-0 accent-neutral-900"
-                    />
-                    <span className="min-w-0 flex-1 text-base font-medium">
-                      {adicional.nombre}
-                    </span>
-                    <span className="shrink-0 text-sm font-semibold text-neutral-600 tabular-nums">
-                      {adicional.precioExtra > 0
+                    tipo="checkbox"
+                    densidad="cliente"
+                    checked={elegidos.has(adicional.id)}
+                    onChange={() => alternar(adicional.id)}
+                    detalle={
+                      adicional.precioExtra > 0
                         ? `+ ${formatearPrecio(adicional.precioExtra)}`
-                        : "Sin cargo"}
-                    </span>
-                  </label>
+                        : "Sin cargo"
+                    }
+                    className="borde-cliente border-tinta"
+                  >
+                    {adicional.nombre}
+                  </Opcion>
                 ))}
               </div>
             </fieldset>
@@ -397,35 +364,40 @@ export function HojaProducto({
               invita a escribir cualquier cosa, que después alguien tiene que
               leer en la cocina. Sigue siendo opcional y se guarda igual. Una
               vez abierta no se vuelve a cerrar: si se cerrara con algo
-              escrito, se mandaría una aclaración que el cliente ya no ve. */}
+              escrito, se mandaría una aclaración que el cliente ya no ve.
+
+              **Este `<textarea>` era el último campo nativo del proyecto
+              fuera de `Campo`**, y el segundo de los dos que sostenían el
+              andamio de iOS de `globals.css`. Con esto, esa regla se borró. */}
           {notaAbierta ? (
-            <div className="mt-8">
-              <label htmlFor="nota-producto" className="text-lg font-bold">
-                ¿Alguna aclaración?
-              </label>
-              <p className="text-sm text-neutral-500">Opcional.</p>
-              <textarea
-                id="nota-producto"
-                rows={2}
-                // Recién montado, así que el foco y el teclado salen solos:
-                // lo acaban de tocar para escribir.
-                autoFocus
-                maxLength={LIMITES_PEDIDO.notaItem}
-                value={nota}
-                onChange={(evento) => setNota(evento.target.value)}
-                placeholder='Ej: "sin sal", "bien cocida"'
-                className="mt-3 w-full resize-none rounded-2xl border-2 border-neutral-200 bg-white px-4 py-3 text-base text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-900"
-              />
-            </div>
+            <Campo
+              as="textarea"
+              densidad="cliente"
+              className="mt-8"
+              id="nota-producto"
+              etiqueta="¿Alguna aclaración?"
+              ayuda="Opcional."
+              rows={2}
+              // Recién montado, así que el foco y el teclado salen solos:
+              // lo acaban de tocar para escribir.
+              autoFocus
+              maxLength={LIMITES_PEDIDO.notaItem}
+              value={nota}
+              onChange={(evento) => setNota(evento.target.value)}
+              placeholder='Ej: "sin sal", "bien cocida"'
+            />
           ) : (
-            <button
+            <Boton
+              densidad="cliente"
+              variante="secundario"
+              ancho="lleno"
               type="button"
               onClick={() => setNotaAbierta(true)}
-              className="mt-8 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-neutral-300 px-4 py-3.5 text-base font-semibold text-neutral-600 active:bg-neutral-50"
+              icono={<IconoMas densidad="cliente" />}
+              className="mt-8"
             >
-              <IconoMas className="h-5 w-5" />
               Agregar aclaración
-            </button>
+            </Boton>
           )}
 
           <div className="mt-8 flex items-center justify-between gap-4">
@@ -458,37 +430,38 @@ export function LineaDelPedido({
 }) {
   const disponible = linea.subtotal !== null;
   return (
-    <li className={`p-4 ${disponible ? "bg-white" : "bg-red-50"}`}>
+    <li className="p-4">
       {!disponible && (
-        <p className="mb-2 text-base font-bold text-red-700">
+        <CajaDeEstado tono="error" densidad="cliente" className="mb-3">
           {linea.motivo}: sacalo para poder seguir.
-        </p>
+        </CajaDeEstado>
       )}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p
-            className={`text-base font-semibold ${
-              disponible ? "text-neutral-900" : "text-red-800 line-through"
+            className={`text-base font-medium ${
+              disponible ? "text-tinta" : "text-error-texto line-through"
             }`}
           >
             {linea.nombre}
           </p>
           {linea.categoriaNombre && (
-            <p className="text-sm text-neutral-500">{linea.categoriaNombre}</p>
+            <p className="text-sm text-tinta-suave">{linea.categoriaNombre}</p>
           )}
           {linea.adicionales.length > 0 && (
-            <p className="mt-0.5 text-sm text-neutral-600">
-              Con: {linea.adicionales.map((adicional) => adicional.nombre).join(", ")}
+            <p className="mt-0.5 text-sm text-tinta-suave">
+              Con:{" "}
+              {linea.adicionales.map((adicional) => adicional.nombre).join(", ")}
             </p>
           )}
           {linea.nota && (
-            <p className="mt-0.5 text-sm text-neutral-600 italic">
+            <p className="mt-0.5 text-sm text-tinta-suave italic">
               “{linea.nota}”
             </p>
           )}
         </div>
         {linea.subtotal !== null && (
-          <p className="shrink-0 text-base font-semibold tabular-nums">
+          <p className="shrink-0 font-display text-xl tabular-nums">
             {formatearPrecio(linea.subtotal)}
           </p>
         )}
@@ -502,21 +475,35 @@ export function LineaDelPedido({
             onSumar={() => onCambiarCantidad(1)}
           />
         ) : (
-          <span className="text-sm text-red-800">
+          <span className="text-sm text-error-texto">
             {linea.cantidad} {linea.cantidad === 1 ? "unidad" : "unidades"}
           </span>
         )}
-        <button
-          type="button"
-          onClick={onQuitar}
-          className={
-            disponible
-              ? "rounded-full px-3 py-2.5 text-base font-semibold text-neutral-500 active:bg-neutral-100"
-              : "rounded-xl bg-red-700 px-5 py-3 text-base font-bold text-white active:bg-red-800"
-          }
-        >
-          Quitar
-        </button>
+        {/* Disponible: destructivo de poca jerarquía, el caso que hizo que
+            `texto` acepte tono. No disponible: ahí sacarlo **es** lo que hay
+            que hacer para poder seguir, así que sube a `peligro`. Dos ramas
+            y no un ternario en la prop: `tono` solo existe en la rama
+            `texto` de la unión de `Boton`. */}
+        {disponible ? (
+          <Boton
+            densidad="cliente"
+            variante="texto"
+            tono="error"
+            type="button"
+            onClick={onQuitar}
+          >
+            Quitar
+          </Boton>
+        ) : (
+          <Boton
+            densidad="cliente"
+            variante="peligro"
+            type="button"
+            onClick={onQuitar}
+          >
+            Quitar
+          </Boton>
+        )}
       </div>
     </li>
   );
@@ -525,38 +512,44 @@ export function LineaDelPedido({
 /** Las líneas del pedido, tal como se leen al revisarlo antes de mandarlo. */
 export function ResumenLineas({ lineas }: { lineas: LineaVista[] }) {
   return (
-    <ul className="divide-y divide-neutral-100 rounded-2xl border border-neutral-200 px-4">
-      {lineas.map((linea) => (
-        <li
-          key={linea.clave}
-          className="flex items-start justify-between gap-4 py-3"
-        >
-          <div className="min-w-0">
-            <p className="text-base font-semibold">
-              {linea.cantidad} × {linea.nombre}
+    <Tarjeta densidad="cliente" relleno="sin">
+      <ul>
+        {lineas.map((linea, indice) => (
+          <li
+            key={linea.clave}
+            className={`flex items-start justify-between gap-4 px-4 py-3 ${
+              indice > 0 ? "borde-t-cliente border-tinta" : ""
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="text-base font-medium">
+                {linea.cantidad} × {linea.nombre}
+              </p>
+              {linea.categoriaNombre && (
+                <p className="text-sm text-tinta-suave">
+                  {linea.categoriaNombre}
+                </p>
+              )}
+              {linea.adicionales.length > 0 && (
+                <p className="mt-0.5 text-sm text-tinta-suave">
+                  Con:{" "}
+                  {linea.adicionales
+                    .map((adicional) => adicional.nombre)
+                    .join(", ")}
+                </p>
+              )}
+              {linea.nota && (
+                <p className="mt-0.5 text-sm text-tinta-suave italic">
+                  “{linea.nota}”
+                </p>
+              )}
+            </div>
+            <p className="shrink-0 font-display text-xl tabular-nums">
+              {formatearPrecio(linea.subtotal ?? 0)}
             </p>
-            {linea.categoriaNombre && (
-              <p className="text-sm text-neutral-500">{linea.categoriaNombre}</p>
-            )}
-            {linea.adicionales.length > 0 && (
-              <p className="mt-0.5 text-sm text-neutral-600">
-                Con:{" "}
-                {linea.adicionales
-                  .map((adicional) => adicional.nombre)
-                  .join(", ")}
-              </p>
-            )}
-            {linea.nota && (
-              <p className="mt-0.5 text-sm text-neutral-600 italic">
-                “{linea.nota}”
-              </p>
-            )}
-          </div>
-          <p className="shrink-0 text-base font-semibold tabular-nums">
-            {formatearPrecio(linea.subtotal ?? 0)}
-          </p>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </Tarjeta>
   );
 }

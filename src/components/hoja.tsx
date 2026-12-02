@@ -77,6 +77,21 @@ const DENSIDAD: Record<
   },
 };
 
+/**
+ * Las hojas abiertas, de la de más abajo a la de más arriba.
+ *
+ * **Hace falta porque se apilan.** En la landing del cliente, la
+ * confirmación del pedido se abre encima de la hoja del pedido: dos hojas
+ * montadas a la vez. Sin esto, las dos escuchan Escape y una sola tecla
+ * cierra las dos — el cliente perdía la revisión **y** el pedido armado.
+ * Con la pila, Escape y el foco atrapado son solo de la última.
+ *
+ * Un array a nivel de módulo y no un contexto: una hoja no necesita saber
+ * quién la contiene, solo si es la de arriba, y el orden de montaje de React
+ * ya es el orden de apilado.
+ */
+const PILA: symbol[] = [];
+
 /** Lo que puede recibir foco adentro de la hoja. */
 const FOCUSABLES = [
   "a[href]",
@@ -135,7 +150,16 @@ export function Hoja({
     refCerrarFn.current = onCerrar;
   }, [onCerrar]);
 
+  // La identidad de esta hoja dentro de la pila. `useRef` y no una
+  // constante del render: tiene que sobrevivir a los re-renders, porque es
+  // con lo que el efecto se saca de la pila al desmontarse.
+  const simbolo = useRef<symbol>(undefined);
+  simbolo.current ??= Symbol("hoja");
+
   useEffect(() => {
+    const yo = simbolo.current;
+    PILA.push(yo!);
+
     // Quién tenía el foco antes de abrir, para devolverlo al cerrar: si no,
     // el foco cae al principio del documento y quien navega con teclado
     // pierde el lugar.
@@ -149,6 +173,10 @@ export function Hoja({
     refCerrar.current?.focus();
 
     function alTeclear(evento: KeyboardEvent) {
+      // Solo la hoja de más arriba responde: con dos apiladas, las dos
+      // tienen su listener puesto.
+      if (PILA[PILA.length - 1] !== yo) return;
+
       if (evento.key === "Escape") {
         evento.preventDefault();
         refCerrarFn.current();
@@ -182,7 +210,13 @@ export function Hoja({
     document.addEventListener("keydown", alTeclear);
 
     return () => {
+      const indice = PILA.indexOf(yo!);
+      if (indice !== -1) PILA.splice(indice, 1);
       document.removeEventListener("keydown", alTeclear);
+      // El `overflow` guardado es el que había al montarse: con dos hojas
+      // apiladas, el de la de arriba ya era "hidden" (lo puso la de abajo),
+      // así que al cerrarse el fondo sigue bloqueado, que es lo correcto
+      // mientras la de abajo siga abierta.
       document.body.style.overflow = overflowPrevio;
       if (focoPrevio instanceof HTMLElement) {
         focoPrevio.focus();
@@ -253,7 +287,19 @@ export function Hoja({
           // no derivado del de abajo: una clase armada con un `replace`
           // —o con un template— no la detecta Tailwind, así que
           // `borde-t-operativa` nunca se habría generado.
-          <div className={`shrink-0 px-4 py-3 ${d.separadorPie}`}>
+          // `pb-[max(...)]` con el área segura: en un iPhone con barra de
+          // gestos, la franja de abajo de la pantalla no es tocable, y un
+          // botón pegado al borde queda medio tapado. Pasa en las tres
+          // densidades —el mozo y el del mostrador también usan celular—,
+          // así que va acá y no en cada pantalla, que es donde estaba
+          // escrito en las cuatro hojas a mano del cliente.
+          //
+          // El `max()` conserva el `py-3` como piso: en una pantalla sin
+          // barra de gestos el inset es 0 y el pie tiene que seguir
+          // separado del borde.
+          <div
+            className={`shrink-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${d.separadorPie}`}
+          >
             {pie}
           </div>
         )}

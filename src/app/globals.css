@@ -316,16 +316,6 @@
 @theme inline {
   --font-display: var(--fuente-anton);
   --font-texto: var(--fuente-archivo);
-
-  /* Puente temporal: seis pantallas públicas llevan `font-sans` escrito a
-     mano (venía de Geist). Apuntarlo a Archivo hace que tomen la fuente
-     nueva sin tocarlas, que es lo que corresponde en este paso. Se borra
-     cuando esas pantallas pasen a `font-texto`.
-
-     `--font-mono` no se reemplaza: el doc no define una fuente mono, así
-     que las cuatro pantallas que usan `font-mono` (la contraseña generada y
-     el código de seguimiento) caen al stack monoespaciado del sistema. */
-  --font-sans: var(--fuente-archivo);
 }
 
 /* ---------------------------------------------------------------------
@@ -388,44 +378,3 @@ body {
   overflow-wrap: break-word;
 }
 
-/* ---------------------------------------------------------------------
-   Andamio temporal: los 16px de los campos en móvil
-
-   Regla 4 de la sección 8 del doc, la que no se discute: todo campo de
-   formulario va a 16px como mínimo en móvil, porque Safari en iOS agranda
-   la página al enfocar un campo con letra más chica y no vuelve solo.
-
-   Hace falta porque la escala nueva bajó `text-base` de 16px a 15px, y los
-   43 campos del proyecto (39 de `ESTILO_INPUT_BASE`, 2 del login y 2 de la
-   landing) usaban justamente `text-base` para llegar al mínimo. Sin esto,
-   este paso reintroduce el bug de iOS en todos.
-
-   Está acotada a los campos que declaran `text-base`: así no le toca el
-   tamaño al del código del QR, que pide 30px a propósito. Va fuera de todo
-   `@layer` para ganarle a las utilidades de Tailwind, que es justo lo que
-   tiene que pisar.
-
-   **Al cierre del paso 6 todavía no se puede borrar**, y conviene dejar
-   escrito exactamente a quién protege, porque son dos y están contados:
-
-     - src/app/app/salon/[id]/carga-pedido.tsx, la nota de un ítem
-     - src/app/[slug]/carta/piezas.tsx, el `<textarea>` de la nota del pedido
-
-   De los 43 campos originales quedan 12 fuera de `Campo`, pero solo esos dos
-   declaran `text-base` (15px): los otros diez son checkboxes y radios, que no
-   tienen letra propia, o campos de texto que ya piden `text-lg` o más —el
-   buscador del salón, el de disponibilidad y el código del QR del mozo—. O
-   sea que borrar esto hoy rompe esas dos pantallas y ninguna otra.
-
-   **Se borra cuando se migren la operativa y el cliente** (pasos 7 y 8): ahí
-   esos dos campos pasan a `Campo`, que pide `text-campo` (16px) por su
-   cuenta, y la regla queda sin nadie a quien proteger.
-   --------------------------------------------------------------------- */
-
-@media (width < 40rem) {
-  input[class*="text-base"],
-  select[class*="text-base"],
-  textarea[class*="text-base"] {
-    font-size: 16px;
-  }
-}

@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { Opcion } from "@/components/opcion";
 import { Solapa } from "@/components/solapa";
 import { formatearTiempoAbierta } from "@/lib/salon/tiempo";
 import { estaDemorado } from "@/lib/sector/tiempo";
@@ -418,16 +419,19 @@ export function PantallaSector({
           </Solapa>
         </div>
 
+        {/* `checked` y no `defaultChecked`: no viaja en ningún formulario,
+            es un interruptor de pantalla (la excepción de la sección 4.6).
+            Era el último control nativo visible escrito a mano del
+            proyecto. */}
         {wakeLockSoportado && (
-          <label className="flex items-center gap-2 text-base font-bold text-tinta">
-            <input
-              type="checkbox"
-              checked={wakeLockActivo}
-              onChange={(evento) => setWakeLockActivo(evento.target.checked)}
-              className="h-7 w-7 rounded-chapa border-tinta accent-esmalte"
-            />
+          <Opcion
+            tipo="checkbox"
+            densidad="operativa"
+            checked={wakeLockActivo}
+            onChange={(evento) => setWakeLockActivo(evento.target.checked)}
+          >
             Pantalla siempre encendida
-          </label>
+          </Opcion>
         )}
       </div>
 

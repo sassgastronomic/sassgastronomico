@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 /**
@@ -47,6 +48,30 @@ const RELLENO: Record<Densidad, string> = {
   interna: "p-6",
 };
 
+/**
+ * Lo que la superficie hace cuando se la toca, y **solo** para las dos
+ * formas clickeables. Misma regla que `Boton`: dedo en cliente y operativa,
+ * mouse en interna.
+ *
+ * No colisiona con el `bg-papel` de la densidad: `active:` y `hover:` son
+ * variantes, y Tailwind genera las variantes después de las utilidades
+ * peladas, así que el fondo del toque gana siempre. Es el mismo par que
+ * `Boton` usa en su variante secundaria.
+ */
+const INTERACCION: Record<Densidad, string> = {
+  cliente: "active:bg-crema",
+  operativa: "active:bg-crema",
+  interna: "transition-colors hover:bg-crema",
+};
+
+/**
+ * El foco, igual que en `Boton` y `Solapa`: un `outline`, no un borde ni un
+ * `ring` —que no existe en este sistema—. Va solo en las formas
+ * clickeables: un `<div>` no recibe foco.
+ */
+const FOCO =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-esmalte";
+
 type Comun = {
   densidad: Densidad;
   /**
@@ -63,6 +88,19 @@ type Comun = {
  * `<form>` o la `<section>`, no un `<div>` que los envuelve. Envolverlos
  * costaría un nodo extra por tarjeta y dejaría el `space-y` del contenido en
  * un elemento distinto del que tiene el padding.
+ *
+ * **`a` y `button` entraron en el paso 11, y la razón es la que la sección
+ * 10 dejó abierta en el 10.** La grilla de mesas del salón son tejas
+ * tocables, y como `Tarjeta` no podía ser el elemento clickeable, la cadena
+ * de la superficie —radio, borde, fondo— terminaba escrita en un componente
+ * local de esa pantalla: justo lo que diez pasos vinieron a sacar. Y es lo
+ * correcto además por el dedo: una teja entera como blanco de toque es lo
+ * que necesita un mozo con las manos ocupadas, y un cliente con el celular
+ * en una mano.
+ *
+ * Las dos llevan el `active:`/`hover:` de la densidad y el foco visible, que
+ * un `<div>` no tiene de dónde sacar. `a` es un `next/link`, nunca un `<a>`
+ * pelado, igual que en `Boton`.
  */
 type Props =
   | (Comun & { as?: "div" } & Omit<ComponentProps<"div">, "className" | "children">)
@@ -74,6 +112,14 @@ type Props =
   | (Comun & { as: "article" } & Omit<
         ComponentProps<"article">,
         "className" | "children"
+      >)
+  | (Comun & { as: "a"; href: ComponentProps<typeof Link>["href"] } & Omit<
+        ComponentProps<typeof Link>,
+        "className" | "children" | "href"
+      >)
+  | (Comun & { as: "button" } & Omit<
+        ComponentProps<"button">,
+        "className" | "children"
       >);
 
 const CLAVES_PROPIAS = [
@@ -82,6 +128,7 @@ const CLAVES_PROPIAS = [
   "children",
   "className",
   "as",
+  "href",
 ] as const;
 
 type ClavePropia = (typeof CLAVES_PROPIAS)[number];
@@ -96,9 +143,15 @@ function soloNativas<T extends object>(props: T): Omit<T, ClavePropia> {
 
 export function Tarjeta(props: Props) {
   const { densidad, relleno = "normal", children, className } = props;
+  const clickeable = props.as === "a" || props.as === "button";
   const clases = [
     DENSIDAD[densidad],
     relleno === "normal" ? RELLENO[densidad] : "",
+    // `block` y `text-left`: un `<a>` es inline por defecto y un `<button>`
+    // centra su texto, así que sin esto las dos formas clickeables se ven
+    // distinto de las otras cuatro con el mismo contenido. Mismo defecto que
+    // `Boton` arregló con su `inline-flex` en el paso 6.
+    clickeable ? `block w-full text-left ${INTERACCION[densidad]} ${FOCO}` : "",
     className ?? "",
   ]
     .filter(Boolean)
@@ -117,6 +170,23 @@ export function Tarjeta(props: Props) {
       <section {...soloNativas(props)} className={clases}>
         {children}
       </section>
+    );
+  }
+
+  if (props.as === "a") {
+    const { href } = props;
+    return (
+      <Link {...soloNativas(props)} href={href} className={clases}>
+        {children}
+      </Link>
+    );
+  }
+
+  if (props.as === "button") {
+    return (
+      <button {...soloNativas(props)} className={clases}>
+        {children}
+      </button>
     );
   }
 

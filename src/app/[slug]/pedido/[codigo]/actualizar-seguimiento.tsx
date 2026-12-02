@@ -59,7 +59,7 @@ export function ActualizarSeguimiento({ activo }: { activo: boolean }) {
 
   if (!enLinea) {
     return (
-      <p className="mt-5 text-sm font-semibold">
+      <p className="mt-5 text-sm font-bold">
         Sin conexión: se va a actualizar cuando vuelvas a tener internet.
       </p>
     );
@@ -67,9 +67,14 @@ export function ActualizarSeguimiento({ activo }: { activo: boolean }) {
 
   return (
     <p className="mt-5 flex items-center gap-2 text-sm opacity-80">
+      {/* El puntito que late. Cuadrado, no redondo: es el canto recto del
+          sistema, y acá no hay ningún control cuya forma haya que respetar.
+          La opacidad es de la animación —el pulso que se desvanece—, no del
+          color de un elemento, así que no es una de las cuatro opacidades
+          sin criterio que el paso 1 sacó. */}
       <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60 motion-reduce:hidden" />
-        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-current" />
+        <span className="absolute inline-flex h-full w-full animate-ping bg-current opacity-60 motion-reduce:hidden" />
+        <span className="relative inline-flex h-2.5 w-2.5 bg-current" />
       </span>
       Esta pantalla se actualiza sola
     </p>

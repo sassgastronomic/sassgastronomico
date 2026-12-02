@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -12,7 +11,14 @@ import {
   type FormEvent,
 } from "react";
 
+import { Boton } from "@/components/boton";
+import { CajaDeEstado } from "@/components/caja-de-estado";
 import { Campo } from "@/components/campo";
+import { Hoja } from "@/components/hoja";
+import { IconoChat, IconoListo, IconoReloj } from "@/components/iconos";
+import { GrupoOpciones, Opcion } from "@/components/opcion";
+import { Pastilla } from "@/components/pastilla";
+import { Tarjeta } from "@/components/tarjeta";
 import { formatearPrecio } from "@/lib/landing/precios";
 import {
   LIMITES_PEDIDO,
@@ -38,7 +44,6 @@ import {
 import { ArmazonCarta, CartelNoTomaPedidos } from "./carta/armazon";
 import {
   BarraPedido,
-  Hoja,
   HojaProducto,
   LineaDelPedido,
   ResumenLineas,
@@ -53,7 +58,6 @@ import {
   paramsSinVistas,
   useVistas,
 } from "./carta/vistas";
-import { IconoChat, IconoListo, IconoReloj } from "./iconos";
 import { PantallaEnviado } from "./pantalla-enviado";
 import { VigilarEstadoLocal } from "./vigilar-estado-local";
 
@@ -222,15 +226,16 @@ export function Landing({
         encabezado={
           <>
             {!tomandoPedidos && (
-              <p
-                role="status"
-                className="mt-5 rounded-2xl bg-amber-50 px-4 py-3.5 text-base text-pretty text-amber-950 ring-1 ring-amber-200"
-              >
-                <strong className="font-semibold">
-                  Ahora no estamos tomando pedidos.
-                </strong>{" "}
-                Podés mirar la carta igual; volvé a pasar más tarde para pedir.
-              </p>
+              <div role="status" className="mt-5">
+                <CajaDeEstado
+                  tono="aviso"
+                  densidad="cliente"
+                  titulo="Ahora no estamos tomando pedidos"
+                >
+                  Podés mirar la carta igual; volvé a pasar más tarde para
+                  pedir.
+                </CajaDeEstado>
+              </div>
             )}
             {pedidoReciente && (
               <AvisoPedidoReciente
@@ -245,15 +250,19 @@ export function Landing({
         hojaAbierta={hojaAbierta}
         pieCarta={
           <>
-            <a
-              href={enlaceWhatsApp(comercio.whatsapp, "¡Hola! Tengo una consulta.")}
+            <Boton
+              href={enlaceWhatsApp(
+                comercio.whatsapp,
+                "¡Hola! Tengo una consulta.",
+              )}
+              densidad="cliente"
+              variante="secundario"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full px-4 py-2 font-semibold text-neutral-700 ring-1 ring-neutral-300 active:bg-neutral-100"
+              icono={<IconoChat densidad="cliente" />}
             >
-              <IconoChat className="h-5 w-5" />
               ¿Dudas? Escribile al local
-            </a>
+            </Boton>
             <p>No se paga online: el pago lo arreglás con el local.</p>
           </>
         }
@@ -340,23 +349,25 @@ function AvisoPedidoReciente({
   numero: number;
 }) {
   return (
-    <Link
+    // Superficie neutra y el estado en la pastilla, igual que el código
+    // guardado de la carta de mesa: la `Tarjeta` clickeable de este paso.
+    <Tarjeta
+      densidad="cliente"
+      as="a"
       href={href}
-      className="mt-5 flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3.5 ring-1 ring-amber-200 active:bg-amber-100"
+      className="mt-5 flex items-center gap-3"
     >
-      <IconoReloj className="h-6 w-6 shrink-0 text-amber-700" />
+      <IconoReloj densidad="cliente" />
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-amber-950">
-          Tu pedido #{numero}
-        </span>
-        <span className="block text-sm text-amber-800">
+        <span className="block font-bold text-tinta">Tu pedido #{numero}</span>
+        <span className="block text-sm text-tinta-suave">
           Tocá para ver cómo va
         </span>
       </span>
-      <span aria-hidden="true" className="text-xl text-amber-700">
-        →
-      </span>
-    </Link>
+      <Pastilla tono="aviso" densidad="cliente" className="shrink-0">
+        En curso
+      </Pastilla>
+    </Tarjeta>
   );
 }
 
@@ -530,107 +541,122 @@ function HojaPedido({
 
   return (
     <Hoja
-      etiqueta="Tu pedido"
-      textoVolver="Seguir eligiendo"
+      densidad="cliente"
+      titulo="Tu pedido"
       onCerrar={onCerrar}
+      etiquetaCerrar="Seguir eligiendo"
       pie={
-        <>
+        <div className="space-y-3">
           {errorEnvio && !mostrarConfirmacion && (
-            <p
-              role="alert"
-              className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-base font-medium text-red-800 ring-1 ring-red-200"
-            >
+            <CajaDeEstado tono="error" densidad="cliente">
               {errorEnvio}
-            </p>
+            </CajaDeEstado>
           )}
-          <button
-            type="submit"
-            form="formulario-pedido"
-            disabled={bloqueado}
-            className={`flex w-full items-center justify-between gap-4 rounded-2xl px-6 py-4 text-lg font-bold text-white disabled:cursor-not-allowed ${
-              lineasNoDisponibles > 0
-                ? "bg-red-700"
-                : "bg-neutral-900 active:bg-neutral-700 disabled:opacity-60"
-            }`}
-          >
-            {lineasNoDisponibles > 0 ? (
-              <span className="flex-1 text-center">
-                Sacá lo que ya no está disponible
-              </span>
-            ) : (
-              <>
-                <span>Revisar pedido</span>
-                <span className="tabular-nums">{formatearPrecio(total)}</span>
-              </>
-            )}
-          </button>
-        </>
+          {lineasNoDisponibles > 0 ? (
+            <Boton
+              densidad="cliente"
+              variante="peligro"
+              ancho="lleno"
+              type="submit"
+              form="formulario-pedido"
+              disabled
+            >
+              Sacá lo que ya no está disponible
+            </Boton>
+          ) : (
+            <Boton
+              densidad="cliente"
+              ancho="lleno"
+              type="submit"
+              form="formulario-pedido"
+              disabled={bloqueado}
+            >
+              Revisar pedido — {formatearPrecio(total)}
+            </Boton>
+          )}
+        </div>
       }
     >
       <form id="formulario-pedido" noValidate onSubmit={revisar}>
-        <h2 className="text-2xl font-bold tracking-tight">Tu pedido</h2>
-
         {lineas.length === 0 ? (
-          <div className="mt-4 rounded-2xl bg-neutral-100 p-5 text-center">
-            <p className="text-base text-neutral-600">
-              Todavía no agregaste nada.
-            </p>
-            <button
-              type="button"
-              onClick={onCerrar}
-              className="mt-3 rounded-full bg-neutral-900 px-5 py-3 font-semibold text-white active:bg-neutral-700"
-            >
-              Ver la carta
-            </button>
-          </div>
+          <CajaDeEstado
+            tono="vacio"
+            densidad="cliente"
+            accion={
+              <Boton
+                densidad="cliente"
+                variante="secundario"
+                type="button"
+                onClick={onCerrar}
+              >
+                Ver la carta
+              </Boton>
+            }
+          >
+            Todavía no agregaste nada.
+          </CajaDeEstado>
         ) : (
-          <ul className="mt-4 divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200">
-            {lineas.map((linea) => (
-              <LineaDelPedido
-                key={linea.clave}
-                linea={linea}
-                onCambiarCantidad={(delta) =>
-                  onCambiarCantidad(linea.clave, delta)
-                }
-                onQuitar={() => onQuitar(linea.clave)}
-              />
-            ))}
-          </ul>
+          <Tarjeta densidad="cliente" relleno="sin">
+            <ul className="divide-y divide-tinta">
+              {lineas.map((linea) => (
+                <LineaDelPedido
+                  key={linea.clave}
+                  linea={linea}
+                  onCambiarCantidad={(delta) =>
+                    onCambiarCantidad(linea.clave, delta)
+                  }
+                  onQuitar={() => onQuitar(linea.clave)}
+                />
+              ))}
+            </ul>
+          </Tarjeta>
         )}
 
-        <fieldset className="mt-8">
-          <legend className="text-lg font-bold">¿Cómo lo recibís?</legend>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <OpcionModalidad
-              refOpcion={refModalidad}
-              valor="retiro"
-              titulo="Lo paso a buscar"
+        {/* Sin mayúsculas en la etiqueta: es una pregunta. */}
+        <GrupoOpciones
+          densidad="cliente"
+          etiqueta="¿Cómo lo recibís?"
+          error={errores.modalidad}
+          className="mt-8"
+        >
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {/* `checked` y no `defaultChecked`: estos radios no viajan en
+                ningún `<form action={...}>` — el envío lo hace `onSubmit`
+                con el estado de React—, así que no hay reset que los toque.
+                Es la excepción de la sección 4.6. */}
+            <Opcion
+              tipo="radio"
+              densidad="cliente"
+              ref={refModalidad}
+              name="modalidad"
+              value="retiro"
+              checked={modalidad === "retiro"}
               detalle="Retiro en el local"
-              elegida={modalidad}
-              conError={Boolean(errores.modalidad)}
-              onElegir={(valor) => {
-                setModalidad(valor);
+              className="borde-cliente border-tinta"
+              onChange={() => {
+                setModalidad("retiro");
                 limpiarError("modalidad");
                 limpiarError("direccion");
               }}
-            />
-            <OpcionModalidad
-              valor="envio"
-              titulo="Que me lo traigan"
+            >
+              Lo paso a buscar
+            </Opcion>
+            <Opcion
+              tipo="radio"
+              densidad="cliente"
+              name="modalidad"
+              value="envio"
+              checked={modalidad === "envio"}
               detalle="Envío a domicilio"
-              elegida={modalidad}
-              conError={Boolean(errores.modalidad)}
-              onElegir={(valor) => {
-                setModalidad(valor);
+              className="borde-cliente border-tinta"
+              onChange={() => {
+                setModalidad("envio");
                 limpiarError("modalidad");
               }}
-            />
+            >
+              Que me lo traigan
+            </Opcion>
           </div>
-          {errores.modalidad && (
-            <p className="mt-2 text-sm font-medium text-red-700">
-              {errores.modalidad}
-            </p>
-          )}
 
           {modalidad === "envio" && (
             <div className="mt-5 space-y-3">
@@ -649,15 +675,16 @@ function HojaPedido({
                   limpiarError("direccion");
                 }}
               />
-              <p className="rounded-2xl bg-amber-50 px-4 py-3.5 text-base text-amber-950 ring-1 ring-amber-200">
-                <strong className="font-semibold">
-                  El envío no está incluido en el total.
-                </strong>{" "}
+              <CajaDeEstado
+                tono="aviso"
+                densidad="cliente"
+                titulo="El envío no está incluido en el total"
+              >
                 Su costo lo arreglás directamente con el local.
-              </p>
+              </CajaDeEstado>
             </div>
           )}
-        </fieldset>
+        </GrupoOpciones>
 
         <div className="mt-8">
           <Campo
@@ -750,158 +777,119 @@ function ConfirmacionPedido({
 }) {
   const esEnvio = modalidad === "envio";
 
+  // Es una hoja **arriba de otra hoja**: ésta se monta adentro de la del
+  // pedido. Por eso `Hoja` lleva una pila desde el paso 11 — sin ella, las
+  // dos escuchan Escape y una tecla cerraría la revisión y el pedido armado
+  // de una. El foco arranca en la ✕, que es la opción que no hace nada
+  // irreversible: es lo que antes hacía el `autoFocus` del botón de volver.
   return (
-    <div className="fixed inset-0 z-60 flex items-end justify-center bg-neutral-950/50 sm:items-center sm:p-6">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-confirmacion"
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl"
-      >
-        {enviado ? (
-          <div
-            aria-live="polite"
-            className="flex flex-col items-center px-6 pt-14 pb-[max(3.5rem,env(safe-area-inset-bottom))] text-center"
-          >
-            {/* Lo que se ve el instante que va de confirmar a la pantalla
-                de enviado: sin esto volvería a asomar el resumen. */}
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-700">
-              <IconoListo className="h-8 w-8" />
-            </span>
-            <p id="titulo-confirmacion" className="mt-4 text-2xl font-bold">
-              ¡Listo, pedido hecho!
-            </p>
-            <p className="mt-2 text-base text-pretty text-neutral-600">
-              Ahora mandáselo al local por WhatsApp.
-            </p>
+    <Hoja
+      densidad="cliente"
+      titulo={enviado ? "¡Listo, pedido hecho!" : "Revisá tu pedido"}
+      onCerrar={onVolver}
+      etiquetaCerrar="Volver y cambiar algo"
+      pie={
+        enviado ? undefined : (
+          <div className="space-y-2">
+            {errorEnvio && (
+              <CajaDeEstado tono="error" densidad="cliente">
+                {errorEnvio}
+              </CajaDeEstado>
+            )}
+            <Boton
+              densidad="cliente"
+              ancho="lleno"
+              type="button"
+              onClick={onConfirmar}
+              cargando={pendiente}
+            >
+              {pendiente ? "Confirmando tu pedido…" : "Confirmar pedido"}
+            </Boton>
+            <Boton
+              densidad="cliente"
+              variante="texto"
+              ancho="lleno"
+              type="button"
+              onClick={onVolver}
+              disabled={pendiente}
+            >
+              Volver y cambiar algo
+            </Boton>
           </div>
-        ) : (
-          <>
-            <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-4">
-              <h2
-                id="titulo-confirmacion"
-                className="text-2xl font-bold tracking-tight"
-              >
-                Revisá tu pedido
-              </h2>
-              <p className="mt-1 text-base text-pretty text-neutral-600">
-                Si está todo bien, confirmalo: después se lo mandás al local
-                por WhatsApp, con el pedido ya escrito.
-              </p>
-
-              <div className="mt-5">
-                <ResumenLineas lineas={lineas} />
-              </div>
-
-              <dl className="mt-4 space-y-3 rounded-2xl bg-neutral-50 px-4 py-4 text-base">
-                <div>
-                  <dt className="text-sm text-neutral-500">A nombre de</dt>
-                  <dd className="font-medium">{nombre.trim()}</dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-neutral-500">Entrega</dt>
-                  <dd className="font-medium">
-                    {esEnvio
-                      ? `Envío a ${direccion.trim()}`
-                      : "Lo pasás a buscar por el local"}
-                  </dd>
-                </div>
-                {nota.trim() && (
-                  <div>
-                    <dt className="text-sm text-neutral-500">Aclaración</dt>
-                    <dd className="font-medium">{nota.trim()}</dd>
-                  </div>
-                )}
-              </dl>
-
-              <div className="mt-5 flex items-baseline justify-between gap-4 px-1">
-                <span className="text-lg font-bold">Total</span>
-                <span className="text-2xl font-black tabular-nums">
-                  {formatearPrecio(total)}
-                </span>
-              </div>
-              {esEnvio && (
-                <p className="mt-1 px-1 text-sm text-neutral-600">
-                  Más el envío, que arreglás con el local.
-                </p>
-              )}
-              <p className="mt-3 px-1 text-sm text-neutral-600">
-                No se paga online: el pago lo arreglás con el local.
-              </p>
-              <p className="mt-1 px-1 text-xs text-neutral-500">
-                Documento no válido como factura.
-              </p>
-            </div>
-
-            <div className="shrink-0 space-y-2 border-t border-neutral-200 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              {errorEnvio && (
-                <p
-                  role="alert"
-                  className="rounded-xl bg-red-50 px-4 py-3 text-base font-medium text-red-800 ring-1 ring-red-200"
-                >
-                  {errorEnvio}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={onConfirmar}
-                disabled={pendiente}
-                className="w-full rounded-2xl bg-green-600 px-6 py-4 text-lg font-bold text-white shadow-lg shadow-green-600/20 active:bg-green-700 disabled:opacity-60"
-              >
-                {pendiente ? "Confirmando tu pedido…" : "Confirmar pedido"}
-              </button>
-              <button
-                type="button"
-                // El foco arranca en la opción que no hace nada irreversible.
-                autoFocus
-                onClick={onVolver}
-                disabled={pendiente}
-                className="w-full rounded-2xl px-6 py-3.5 text-base font-semibold text-neutral-700 active:bg-neutral-100 disabled:opacity-60"
-              >
-                Volver y cambiar algo
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function OpcionModalidad({
-  refOpcion,
-  valor,
-  titulo,
-  detalle,
-  elegida,
-  conError,
-  onElegir,
-}: {
-  refOpcion?: React.Ref<HTMLInputElement>;
-  valor: ModalidadPedido;
-  titulo: string;
-  detalle: string;
-  elegida: ModalidadPedido | null;
-  conError: boolean;
-  onElegir: (valor: ModalidadPedido) => void;
-}) {
-  return (
-    <label
-      className={`flex cursor-pointer flex-col rounded-2xl border-2 px-4 py-4 has-checked:border-neutral-900 has-checked:bg-neutral-900 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-neutral-900 has-focus-visible:ring-offset-2 ${
-        conError ? "border-red-500" : "border-neutral-200"
-      }`}
+        )
+      }
     >
-      <input
-        ref={refOpcion}
-        type="radio"
-        name="modalidad"
-        value={valor}
-        checked={elegida === valor}
-        onChange={() => onElegir(valor)}
-        className="sr-only"
-      />
-      <span className="text-base font-bold">{titulo}</span>
-      <span className="mt-0.5 text-sm opacity-75">{detalle}</span>
-    </label>
+      {enviado ? (
+        // Lo que se ve el instante que va de confirmar a la pantalla de
+        // enviado: sin esto volvería a asomar el resumen.
+        <div aria-live="polite" className="flex flex-col items-center py-10 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-chapa borde-cliente border-tinta bg-exito-suave text-exito-texto">
+            <IconoListo densidad="cliente" className="h-8 w-8" />
+          </span>
+          <p className="mt-4 text-base text-pretty text-tinta-suave">
+            Ahora mandáselo al local por WhatsApp.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="text-base text-pretty text-tinta-suave">
+            Si está todo bien, confirmalo: después se lo mandás al local por
+            WhatsApp, con el pedido ya escrito.
+          </p>
+
+          <div className="mt-5">
+            <ResumenLineas lineas={lineas} />
+          </div>
+
+          {/* Las etiquetas del resumen van en mayúsculas: son cortas y
+              nombran un dato, que es para lo que el cliente las usa. */}
+          <dl className="mt-4 space-y-3 rounded-chapa bg-crema px-4 py-4 text-base">
+            <div>
+              <dt className="text-sm font-bold text-tinta-suave uppercase">
+                A nombre de
+              </dt>
+              <dd className="font-medium">{nombre.trim()}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-bold text-tinta-suave uppercase">
+                Entrega
+              </dt>
+              <dd className="font-medium">
+                {esEnvio
+                  ? `Envío a ${direccion.trim()}`
+                  : "Lo pasás a buscar por el local"}
+              </dd>
+            </div>
+            {nota.trim() && (
+              <div>
+                <dt className="text-sm font-bold text-tinta-suave uppercase">
+                  Aclaración
+                </dt>
+                <dd className="font-medium">{nota.trim()}</dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="mt-5 flex items-baseline justify-between gap-4 px-1">
+            <span className="text-base font-bold uppercase">Total</span>
+            <span className="font-display text-display-md tabular-nums">
+              {formatearPrecio(total)}
+            </span>
+          </div>
+          {esEnvio && (
+            <p className="mt-1 px-1 text-sm text-tinta-suave">
+              Más el envío, que arreglás con el local.
+            </p>
+          )}
+          <p className="mt-3 px-1 text-sm text-tinta-suave">
+            No se paga online: el pago lo arreglás con el local.
+          </p>
+          <p className="mt-1 px-1 text-xs text-tinta-suave">
+            Documento no válido como factura.
+          </p>
+        </>
+      )}
+    </Hoja>
   );
 }
+

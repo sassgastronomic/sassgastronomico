@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { IconoLocal } from "./iconos";
+import { IconoLocal } from "@/components/iconos";
 
 /**
  * Pantalla de "acá no hay nada para pedir" de las rutas públicas: local
@@ -18,15 +18,22 @@ export function AvisoPublico({
   icono?: ReactNode;
 }) {
   return (
-    <main className="flex min-h-dvh flex-1 items-center justify-center bg-neutral-50 px-6 py-16 font-sans text-neutral-900 scheme-light">
+    // `scheme-light` se queda: el modo oscuro está diseñado pero no
+    // implementado (sección 3), y mientras tanto `color-scheme: light` es lo
+    // que evita que los controles nativos se pinten oscuros sobre pantallas
+    // claras.
+    <main className="flex min-h-dvh flex-1 items-center justify-center bg-crema px-6 py-16 text-tinta scheme-light">
       <div className="w-full max-w-sm text-center">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-white text-neutral-700 shadow-sm ring-1 ring-neutral-200">
-          {icono ?? <IconoLocal className="h-8 w-8" />}
+        {/* El icono en una chapa cuadrada, no en un círculo: el canto recto
+            vale también para esto. Sin sombra dura — la de la densidad
+            cliente es de lo clickeable, y esto no se toca. */}
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-chapa borde-cliente border-tinta bg-papel">
+          {icono ?? <IconoLocal densidad="cliente" className="h-8 w-8" />}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-balance">
+        <h1 className="font-display text-display-md text-balance uppercase">
           {titulo}
         </h1>
-        <div className="mt-3 space-y-5 text-base leading-relaxed text-pretty text-neutral-600">
+        <div className="mt-3 space-y-5 text-base text-pretty text-tinta-suave">
           {children}
         </div>
       </div>

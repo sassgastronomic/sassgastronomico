@@ -15,7 +15,6 @@ import { esUuid } from "@/lib/landing/validacion";
 import { enlaceWhatsApp, mensajeConsultaPedido } from "@/lib/landing/whatsapp";
 import { crearClientePublico } from "@/lib/supabase/publico";
 
-import { AvisoPublico } from "../../aviso-publico";
 import {
   IconoBolsa,
   IconoCancelado,
@@ -23,7 +22,9 @@ import {
   IconoListo,
   IconoOlla,
   IconoReloj,
-} from "../../iconos";
+} from "@/components/iconos";
+
+import { AvisoPublico } from "../../aviso-publico";
 
 import { ActualizarSeguimiento } from "./actualizar-seguimiento";
 import { OlvidarPedidoGuardado } from "./olvidar-pedido";
@@ -127,32 +128,32 @@ const ESTILO_ETAPA: Record<
 > = {
   esperando: {
     tarjeta: "bg-aviso-suave text-aviso-texto",
-    icono: <IconoReloj className="h-10 w-10" />,
+    icono: <IconoReloj densidad="cliente" className="h-10 w-10" />,
     barra: "bg-aviso-texto",
     barraVacia: "bg-aviso-solido",
   },
   preparando: {
     tarjeta: "bg-atencion-suave text-atencion-texto",
-    icono: <IconoOlla className="h-10 w-10" />,
+    icono: <IconoOlla densidad="cliente" className="h-10 w-10" />,
     barra: "bg-atencion-texto",
     barraVacia: "bg-atencion-solido",
   },
   // La única etapa que va en sólido: es la que el cliente está esperando.
   listo: {
     tarjeta: "bg-exito-solido text-exito-texto-solido",
-    icono: <IconoListo className="h-10 w-10" />,
+    icono: <IconoListo densidad="cliente" className="h-10 w-10" />,
     barra: "bg-exito-texto-solido",
     barraVacia: "bg-exito-texto",
   },
   entregado: {
     tarjeta: "bg-papel text-tinta",
-    icono: <IconoBolsa className="h-10 w-10 text-exito-solido" />,
+    icono: <IconoBolsa densidad="cliente" className="h-10 w-10 text-exito-solido" />,
     barra: "bg-exito-solido",
     barraVacia: "bg-borde-suave",
   },
   cancelado: {
     tarjeta: "bg-error-suave text-error-texto",
-    icono: <IconoCancelado className="h-10 w-10" />,
+    icono: <IconoCancelado densidad="cliente" className="h-10 w-10" />,
     barra: "",
     barraVacia: "",
   },
@@ -293,7 +294,7 @@ export default async function PaginaSeguimiento({
             rel="noopener noreferrer"
             className={`mt-6 flex w-full items-center justify-center gap-3 ${CLICKEABLE} ${CHAPA} bg-exito-solido px-6 py-5 text-lg font-bold text-exito-texto-solido uppercase shadow-chapa active:bg-exito-texto`}
           >
-            <IconoChat className="h-6 w-6 shrink-0" />
+            <IconoChat densidad="cliente" className="h-6 w-6 shrink-0" />
             Consultar por WhatsApp
           </a>
         )}
@@ -395,7 +396,7 @@ export default async function PaginaSeguimiento({
               rel="noopener noreferrer"
               className={`inline-flex items-center gap-2 ${CLICKEABLE} ${CHAPA} bg-papel px-5 py-3 font-bold uppercase shadow-chapa-sm active:bg-crema`}
             >
-              <IconoChat className="h-5 w-5" />
+              <IconoChat densidad="cliente" className="h-5 w-5" />
               Escribirle al local
             </a>
           )}
