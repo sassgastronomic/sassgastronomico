@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 
 import { Boton } from "@/components/boton";
 import { CajaDeEstado } from "@/components/caja-de-estado";
@@ -101,23 +101,11 @@ export function CartaMesa({
     volverUnPaso(paramsSinVistas());
   }, [volverUnPaso]);
 
-  // Con una vista abierta: la página de atrás no se desplaza, y Escape
-  // (teclado, en compu) la cierra.
-  useEffect(() => {
-    if (!hojaAbierta) return;
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function alApretarTecla(evento: KeyboardEvent) {
-      if (evento.key !== "Escape") return;
-      if (qrAbierto) volverALaCarta();
-      else cerrarVistaActual();
-    }
-    window.addEventListener("keydown", alApretarTecla);
-    return () => {
-      document.body.style.overflow = overflowAnterior;
-      window.removeEventListener("keydown", alApretarTecla);
-    };
-  }, [hojaAbierta, qrAbierto, cerrarVistaActual, volverALaCarta]);
+  // Mismo caso que la landing: acá había un bloqueo de scroll y un Escape
+  // propios, duplicados con los de `Hoja`, y el duplicado era el que dejaba
+  // la carta trabada. Cada hoja recibe en `onCerrar` lo que hacía este
+  // efecto — `cerrarVistaActual` en la del producto y la del pedido,
+  // `volverALaCarta` en la del QR.
 
   // --- El código ya armado ---------------------------------------------
 

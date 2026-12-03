@@ -174,23 +174,17 @@ export function Landing({
     volverUnPaso(destino);
   }, [volverUnPaso]);
 
-  // Con una vista abierta: la página de atrás no se desplaza, y Escape
-  // (teclado, en compu) la cierra.
-  useEffect(() => {
-    if (!hojaAbierta) return;
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function alApretarTecla(evento: KeyboardEvent) {
-      if (evento.key !== "Escape") return;
-      if (enviadoAbierto) volverALaCarta();
-      else cerrarVistaActual();
-    }
-    window.addEventListener("keydown", alApretarTecla);
-    return () => {
-      document.body.style.overflow = overflowAnterior;
-      window.removeEventListener("keydown", alApretarTecla);
-    };
-  }, [hojaAbierta, enviadoAbierto, cerrarVistaActual, volverALaCarta]);
+  // Acá había un efecto que bloqueaba el scroll del fondo y escuchaba
+  // Escape mientras hubiera una vista abierta. **Las dos cosas ya las hace
+  // `Hoja`**, y tenerlas duplicadas era el bug de producción: el efecto de
+  // la pantalla corre después del de la hoja (React va de hijo a padre), así
+  // que guardaba como "overflow anterior" el `hidden` que la hoja acababa de
+  // poner, y al cerrarse lo restauraba. La carta quedaba sin scroll hasta
+  // recargar.
+  //
+  // Escape no se pierde: cada hoja recibe en `onCerrar` exactamente lo que
+  // hacía este efecto — `cerrarVistaActual` en la del producto, la del
+  // pedido y la confirmación, y `volverALaCarta` en la de enviado.
 
   // --- Pedido enviado -----------------------------------------------
 

@@ -92,6 +92,51 @@ const DENSIDAD: Record<
  */
 const PILA: symbol[] = [];
 
+/**
+ * El `overflow` que el `<body>` tenía antes de que se abriera la **primera**
+ * hoja. `null` mientras no hay ninguna abierta.
+ *
+ * **El bloqueo del fondo lo lleva la pila y no cada hoja**, igual que
+ * Escape. Antes cada una guardaba el valor que encontraba al montarse y lo
+ * restauraba al desmontarse, y eso falla en cuanto hay **dos escritores**:
+ * el segundo guarda como "valor anterior" el candado que puso el primero, y
+ * al restaurarlo vuelve a trabar la página. Pasó en producción — las dos
+ * pantallas del cliente tenían su propio bloqueo, de antes del sistema de
+ * diseño, y la carta quedaba sin scroll después de agregar un producto.
+ *
+ * Con el contador no importa quién corre primero ni cuántas hojas se
+ * apilen: se bloquea cuando entra la primera y se libera cuando sale la
+ * última, y el valor original se guarda una sola vez.
+ */
+let overflowOriginal: string | null = null;
+
+/** Se llama con la hoja ya anotada en la pila. */
+function bloquearFondo(): void {
+  if (PILA.length !== 1) return;
+  overflowOriginal = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+}
+
+/**
+ * Se llama con la hoja ya sacada de la pila.
+ *
+ * Se restaura el valor original en vez de poner `""` a secas: si alguna
+ * pantalla llega con su propio `overflow` puesto, no se lo pisamos.
+ *
+ * **No se toca la posición del scroll**, ni al bloquear ni al liberar.
+ * `overflow: hidden` sobre el `<body>` impide desplazarse pero no mueve el
+ * viewport, así que al cerrar la hoja la carta queda exactamente donde
+ * estaba. Es el motivo por el que esto no usa `position: fixed` + guardar y
+ * reponer `scrollY`, que es el truco habitual para iOS: ese sí salta: en
+ * cuanto el cuerpo pasa a `fixed` el viewport se va arriba, y reponerlo
+ * después se ve como un salto.
+ */
+function liberarFondo(): void {
+  if (PILA.length !== 0) return;
+  document.body.style.overflow = overflowOriginal ?? "";
+  overflowOriginal = null;
+}
+
 /** Lo que puede recibir foco adentro de la hoja. */
 const FOCUSABLES = [
   "a[href]",
@@ -159,16 +204,12 @@ export function Hoja({
   useEffect(() => {
     const yo = simbolo.current;
     PILA.push(yo!);
+    bloquearFondo();
 
     // Quién tenía el foco antes de abrir, para devolverlo al cerrar: si no,
     // el foco cae al principio del documento y quien navega con teclado
     // pierde el lugar.
     const focoPrevio = document.activeElement;
-
-    // Scroll del fondo bloqueado mientras la hoja está abierta. Se guarda el
-    // valor anterior en vez de asumir que era vacío.
-    const overflowPrevio = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
 
     refCerrar.current?.focus();
 
@@ -212,12 +253,8 @@ export function Hoja({
     return () => {
       const indice = PILA.indexOf(yo!);
       if (indice !== -1) PILA.splice(indice, 1);
+      liberarFondo();
       document.removeEventListener("keydown", alTeclear);
-      // El `overflow` guardado es el que había al montarse: con dos hojas
-      // apiladas, el de la de arriba ya era "hidden" (lo puso la de abajo),
-      // así que al cerrarse el fondo sigue bloqueado, que es lo correcto
-      // mientras la de abajo siga abierta.
-      document.body.style.overflow = overflowPrevio;
       if (focoPrevio instanceof HTMLElement) {
         focoPrevio.focus();
       }
