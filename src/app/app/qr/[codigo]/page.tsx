@@ -14,6 +14,7 @@ import {
   normalizarCodigoBorrador,
 } from "@/lib/qr-mesa/codigo";
 import { obtenerZonasConMesas } from "@/lib/salon/mesas";
+import { formatearTiempoAbierta } from "@/lib/salon/tiempo";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { BorradorQrLeido } from "@/types/database";
 
@@ -258,7 +259,16 @@ export default async function PaginaCodigoQr({
   }
 
   // Ya se cargó: el caso del segundo escaneo del mismo QR (el mozo dudó, o
-  // escanearon dos). No es un error, es la respuesta a "¿entró?".
+  // escanearon dos, o otro mozo llegó primero). No es un error, es la
+  // respuesta a "¿entró?".
+  //
+  // **Que no se cargue dos veces no depende de esta pantalla.**
+  // `convertir_borrador_qr` toma la fila con `for update` y corta con "Ese
+  // pedido ya se cargó en una mesa" antes de escribir nada, así que dos
+  // mozos escaneando a la vez no pueden crear dos rondas: el segundo espera
+  // en el lock y encuentra el borrador usado. Comprobado llamando a la
+  // función dos veces contra la base, dentro de una transacción revertida.
+  // Esto de acá es para que el mozo entienda qué pasó, no para impedirlo.
   if (borrador.estado === "usado") {
     const cargado = borrador.cargado;
     return (
@@ -294,7 +304,14 @@ export default async function PaginaCodigoQr({
                   {" "}
                   en <strong className="font-bold">{cargado.mesa_nombre}</strong>
                 </>
-              )}
+              )}{" "}
+              {/* Hace cuánto: es lo que distingue "lo acabo de cargar yo"
+                  de "lo cargó otro hace veinte minutos", que son dos
+                  situaciones muy distintas para el mozo que tiene al
+                  cliente esperando. */}
+              <strong className="font-bold">
+                {formatearTiempoAbierta(cargado.usado_en)}
+              </strong>
               . No hace falta cargarlo otra vez.
             </>
           ) : (

@@ -975,6 +975,22 @@ export interface Database {
         Args: { p_codigo: string };
         Returns: BorradorQrLeido | null;
       };
+      // El estado de un borrador para el **cliente anónimo** que tiene el
+      // código: vigente / usado / vencido, y si ya se cargó, en qué mesa y
+      // cuándo. Sin ítems, sin precios y sin identidad del comercio — para
+      // eso está `leer_borrador_qr`, que exige rol. `null` si el código no
+      // existe. Es la única de las tres concedida a `anon`, además de
+      // `crear_borrador_qr`.
+      estado_borrador_qr: {
+        Args: { p_codigo: string };
+        Returns: {
+          estado: "vigente" | "usado" | "vencido";
+          vence_en: string;
+          usado_en: string | null;
+          pedido_numero: number | null;
+          mesa_nombre: string | null;
+        } | null;
+      };
       // El mozo convierte el borrador en una ronda de la mesa que eligió:
       // valida rol, borrador vigente y sin usar, abre la cuenta si la mesa
       // no la tiene y revalida la disponibilidad de cada producto, todo en

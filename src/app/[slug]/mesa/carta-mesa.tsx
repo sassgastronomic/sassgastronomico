@@ -28,6 +28,7 @@ import {
   useVistas,
 } from "../carta/vistas";
 import { VigilarEstadoLocal } from "../vigilar-estado-local";
+import { useEstadoBorrador } from "./usar-estado-borrador";
 import { crearBorradorMesa, type ResultadoBorradorQr } from "./actions";
 import { PantallaQr } from "./pantalla-qr";
 import { useRestante } from "./vencimiento";
@@ -116,7 +117,20 @@ export function CartaMesa({
   // confirmar. Lo borra el cliente al armarlo de nuevo, o la gracia de
   // ../almacen-local.ts si nunca vuelve.
   const restante = useRestante(borrador?.venceEn ?? null);
-  const vencido = borrador !== null && restante <= 0;
+
+  // Lo que dice el servidor del código, mientras la pantalla del QR está a
+  // la vista: es lo único que puede enterarse de que el mozo lo escaneó.
+  // Solo consulta con esa pantalla abierta — con la carta a la vista el
+  // cliente todavía no está esperando nada, y la consulta sería de más.
+  const consultado = useEstadoBorrador(
+    qrAbierto && borrador ? borrador.codigo : null,
+  );
+  const usado = consultado?.estado === "usado";
+
+  // `usado` gana sobre el reloj: un código que el mozo escaneó ya no vence,
+  // y el aviso de arriba de la carta no puede decir lo contrario que la
+  // pantalla del QR.
+  const vencido = !usado && borrador !== null && restante <= 0;
 
   function alArmarBorrador(
     resultado: Extract<ResultadoBorradorQr, { ok: true }>,
@@ -269,6 +283,7 @@ export function CartaMesa({
           nombreComercio={comercio.nombre}
           borrador={borrador}
           restante={restante}
+          consultado={consultado}
           onVolverALaCarta={volverALaCarta}
           onEmpezarDeNuevo={empezarDeNuevo}
         />

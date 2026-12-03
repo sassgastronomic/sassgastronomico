@@ -5,9 +5,11 @@ import { QRCodeSVG } from "qrcode.react";
 import { Boton } from "@/components/boton";
 import { CajaDeEstado } from "@/components/caja-de-estado";
 import { Hoja } from "@/components/hoja";
-import { IconoReloj } from "@/components/iconos";
+import { IconoReloj, IconoTilde } from "@/components/iconos";
+import { Pastilla } from "@/components/pastilla";
 import { Tarjeta } from "@/components/tarjeta";
 import { formatearPrecio } from "@/lib/landing/precios";
+import type { BorradorConsultado } from "@/lib/qr-mesa/estado";
 
 import type { BorradorQr } from "../almacen-local";
 import { textoRestante, UMBRAL_APURO_MS } from "./vencimiento";
@@ -38,14 +40,31 @@ import { textoRestante, UMBRAL_APURO_MS } from "./vencimiento";
  *   lee, el mozo lo puede tipear, y ahí los ocho caracteres se leen uno por
  *   uno.
  *
- * Si el código vence, la pantalla lo dice y ofrece armar el pedido de
- * nuevo: el carrito quedó vacío al confirmar, pero el resumen de abajo
- * sigue a la vista para que el cliente sepa qué tenía que pedir.
+ * **Tres estados, y el cliente ve los tres.**
+ *
+ * - *Vigente*: el código grande, para mostrárselo al mozo.
+ * - *Usado*: el mozo ya lo escaneó y la ronda entró a la cocina. Es el que
+ *   cierra el circuito, y el que faltaba: hasta el paso en que se agregó,
+ *   la pantalla seguía diciendo "vigente" después de que el mozo cargara el
+ *   pedido, y el cliente se quedaba mirando el celular sin saber si lo
+ *   habían tomado. Dice en qué mesa entró y con qué número de ronda.
+ * - *Vencido*: pasó el tiempo sin que nadie lo escaneara. El resumen de
+ *   abajo sigue a la vista para que el cliente sepa qué tenía que pedir, y
+ *   el botón ofrece armarlo de nuevo.
+ *
+ * El estado **usado** lo decide el servidor (`estado_borrador_qr`, que
+ * consulta `useEstadoBorrador` cada cinco segundos); *vigente* y *vencido*
+ * los decide el reloj del cliente, que ya venía andando y corre cada
+ * segundo. Son dos fuentes a propósito: el servidor es el único que puede
+ * saber que el mozo escaneó, y el reloj local es el único que puede bajar
+ * el contador sin pedir nada. No se pisan — `usado` gana sobre los otros
+ * dos, porque un código escaneado ya no vence.
  */
 export function PantallaQr({
   nombreComercio,
   borrador,
   restante,
+  consultado,
   onVolverALaCarta,
   onEmpezarDeNuevo,
 }: {
@@ -55,16 +74,26 @@ export function PantallaQr({
   // con un solo temporizador, para que este número y el aviso de arriba de
   // la carta no se puedan contradecir (ver ./vencimiento.ts).
   restante: number;
+  /** Lo último que dijo el servidor, o null si todavía no contestó. */
+  consultado: BorradorConsultado | null;
   onVolverALaCarta: () => void;
   onEmpezarDeNuevo: () => void;
 }) {
-  const vencido = restante <= 0;
-  const apurado = !vencido && restante <= UMBRAL_APURO_MS;
+  const usado = consultado?.estado === "usado";
+  // `usado` gana: un código que el mozo escaneó ya no vence.
+  const vencido = !usado && restante <= 0;
+  const apurado = !usado && !vencido && restante <= UMBRAL_APURO_MS;
 
   return (
     <Hoja
       densidad="cliente"
-      titulo={vencido ? "Tu código venció" : "Mostrale esto al mozo"}
+      titulo={
+        usado
+          ? "¡Listo, tu pedido entró!"
+          : vencido
+            ? "Tu código venció"
+            : "Mostrale esto al mozo"
+      }
       onCerrar={onVolverALaCarta}
       etiquetaCerrar="Volver a la carta"
       pie={
@@ -105,7 +134,43 @@ export function PantallaQr({
         {nombreComercio}
       </p>
 
-      {vencido ? (
+      {usado ? (
+        <>
+          {/* Lo primero y lo más grande: el cliente estaba esperando
+              justamente esto. Verde sólido, con el tilde — es el único
+              sólido de la pantalla. */}
+          <div role="status" className="mt-3">
+            <CajaDeEstado
+              tono="exito"
+              densidad="cliente"
+              titulo={
+                consultado?.mesaNombre
+                  ? `Tu pedido entró en ${consultado.mesaNombre}`
+                  : "Tu pedido entró a la cocina"
+              }
+              icono={<IconoTilde densidad="cliente" />}
+            >
+              El mozo escaneó tu código y lo cargó. Ya lo están preparando.
+            </CajaDeEstado>
+          </div>
+
+          {consultado?.pedidoNumero !== null &&
+            consultado?.pedidoNumero !== undefined && (
+              <p className="mt-4 flex items-center gap-2 text-base text-tinta-suave">
+                Es la
+                <Pastilla tono="neutro" densidad="cliente">
+                  Ronda #{consultado.pedidoNumero}
+                </Pastilla>
+                de tu mesa.
+              </p>
+            )}
+
+          <p className="mt-4 text-base text-pretty text-tinta-suave">
+            Ya no hace falta que le muestres nada: el código se usó y no
+            sirve para pedir otra vez. Si querés algo más, pedíselo al mozo.
+          </p>
+        </>
+      ) : vencido ? (
         <p className="mt-3 text-base text-pretty text-tinta-suave">
           Pasaron más de 30 minutos y nadie lo escaneó, así que ya no vale.
           Abajo está lo que habías pedido: armalo de nuevo y te damos un
@@ -159,8 +224,11 @@ export function PantallaQr({
       )}
 
       <section aria-labelledby="titulo-resumen-qr" className="mt-8">
-        <h2 id="titulo-resumen-qr" className="font-display text-display-sm uppercase">
-          Lo que pediste
+        <h2
+          id="titulo-resumen-qr"
+          className="font-display text-display-sm uppercase"
+        >
+          {usado ? "Lo que entró" : "Lo que pediste"}
         </h2>
         <Tarjeta densidad="cliente" relleno="sin" className="mt-3">
           <ul>

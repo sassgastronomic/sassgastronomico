@@ -88,10 +88,17 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Corre en todo menos assets estáticos e imágenes optimizadas, y la API
-    // pública cacheada de la landing (/api/landing/…): no usa sesión, y si
-    // el refresco de sesión le agregara una cookie, el CDN no la cachearía
-    // (o, peor, se la serviría a otro).
-    "/((?!_next/static|_next/image|favicon.ico|api/landing/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Corre en todo menos assets estáticos e imágenes optimizadas y las dos
+    // API públicas del cliente, que no usan sesión:
+    //
+    // - `/api/landing/…` está cacheada en el CDN, y si el refresco de
+    //   sesión le agregara una cookie el CDN no la cachearía (o, peor, se
+    //   la serviría a otro).
+    // - `/api/qr-mesa/…` **no** se cachea —es el estado de un código y de
+    //   un instante— y queda afuera por el costo: es una consulta cada
+    //   cinco segundos de un cliente anónimo mientras mira su QR, y el
+    //   proxy intentaría refrescar una sesión inexistente contra Supabase
+    //   en cada una.
+    "/((?!_next/static|_next/image|favicon.ico|api/landing/|api/qr-mesa/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
